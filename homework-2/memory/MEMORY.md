@@ -1,0 +1,1 @@
+- [HW2 stack](hw2-stack-rationale.md) — TypeScript, Express, React/Vite and the reasons for the choice

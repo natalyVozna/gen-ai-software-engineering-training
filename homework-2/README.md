@@ -1,18 +1,27 @@
-# 🏦 Homework 1: Banking Transactions API
+# Homework 2: Intelligent Customer Support System
 
-> **Student Name**: [Your Name]
-> **Date Submitted**: [Date]
-> **AI Tools Used**: [List tools, e.g., Claude Code, GitHub Copilot]
+> **Student Name**: Natalia Nesterchuk
+> **Date Submitted**: 2026-11-30
+> **AI Tools Used**: Claude Code
 
 ---
 
-## 📋 Project Overview
+## Project Overview
 
-[Briefly describe your implementation - what you built and the key features]
+A customer support ticket system: multi-format ticket import, automatic classification and a web front-end. See [TASKS.md](TASKS.md) for the requirements. Work in progress.
 
+**Stack:** Node.js, Express and TypeScript with in-memory storage; React, Vite and TypeScript; Jest and Supertest; ESLint and Prettier.
 
-<div align="center">
+**Why this stack:** one language (TypeScript) for the backend and the front-end; React and Vite are already familiar; Express is simple and allowed by `TASKS.md`.
 
-*This project was completed as part of the AI-Assisted Development course.*
+---
 
-</div>
+## AI Workflow Log
+
+### Step 1 — Auto memory and CLAUDE.md
+
+- **Model / effort / mode:** Claude Sonnet 5.5, low effort, Manual mode; plan first, changes after approval
+- **Prompt:** "Read homework-2/docs/PLAN.md. Do step 1. Give a short plan first and wait for my OK."
+- **AI proposal → my decision:** point auto memory to `homework-2/memory/` and add `homework-2/CLAUDE.md` with code style rules; approved, with my reasons for the stack.
+- **What AI got wrong / what I corrected:** AI wrote my GitHub username instead of my full name; corrected.
+- **Verification:** settings file parses as JSON; no absolute paths or email in `CLAUDE.md` and `README.md`; `claude-md-improver` audit of `homework-2/CLAUDE.md`. Checked by me in new sessions: auto memory is enabled, the stack fact was saved to `homework-2/memory/` and recalled in a new session. Memory files scanned: no secrets, personal data or machine-local paths.
