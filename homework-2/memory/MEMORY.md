@@ -1,3 +1,4 @@
 - [HW2 stack](hw2-stack-rationale.md) — TypeScript, Express, React/Vite and the reasons for the choice
 - [HW2 architecture](hw2-architecture.md) — folder layers, error response format, run commands
 - [HW2 ticket API](hw2-ticket-api.md) — model constraints, endpoint map, update and validation rules
+- [HW2 import](hw2-import.md) — CSV/JSON/XML formats, import responses, first problems and fixes

@@ -1,19 +1,37 @@
 import { Router } from 'express';
+import { HttpError } from '../errors/httpError';
 import {
   createTicketSchema,
   ticketFiltersSchema,
   updateTicketSchema,
 } from '../models/ticketSchemas';
+import type { ImportService } from '../services/importService';
 import type { TicketService } from '../services/ticketService';
-import { requireJson } from './requireJson';
+import { requireContentType } from './requireContentType';
+import { FILE_FIELD, uploadFile } from './uploadFile';
 import { validate } from './validate';
 
-export function createTicketRouter(service: TicketService) {
+const requireJson = requireContentType('application/json');
+const requireMultipart = requireContentType('multipart/form-data');
+
+export function createTicketRouter(
+  service: TicketService,
+  importService: ImportService,
+) {
   const router = Router();
 
   router.post('/', requireJson, (req, res) => {
     const input = validate(createTicketSchema, req.body, 'body');
     res.status(201).json(service.create(input));
+  });
+
+  router.post('/import', requireMultipart, uploadFile, (req, res) => {
+    if (!req.file) {
+      throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid request body', [
+        { field: FILE_FIELD, message: 'A file is required' },
+      ]);
+    }
+    res.json(importService.import(req.file));
   });
 
   router.get('/', (req, res) => {

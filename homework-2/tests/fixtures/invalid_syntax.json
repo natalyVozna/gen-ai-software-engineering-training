@@ -1,0 +1,15 @@
+[
+  {
+    "customer_id": "CUST-4201",
+    "customer_email": "kara.nguyen@example.com",
+    "customer_name": "Kara Nguyen",
+    "subject": "Cannot log in",
+    "description": "The login page rejects my password since this morning.",
+    "tags": ["login"],
+  },
+  {
+    "customer_id": "CUST-4202",
+    "customer_email": "leo.brandt@example.com",
+    "customer_name": "Leo Brandt",
+    "subject": "Missing closing bracket",
+    "description": "This file ends without the closing bracket of the array."

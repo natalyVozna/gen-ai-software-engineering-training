@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tickets>
+  <ticket>
+    <customer_id>CUST-4501</customer_id>
+    <customer_email>sven.larsson@example.com</customer_email>
+    <customer_name>Sven Larsson</customer_name>
+    <subject>Valid ticket in a mixed file</subject>
+    <description>This record is valid, so it should be created even though the others fail.</description>
+    <category>account_access</category>
+    <priority>high</priority>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-4502</customer_id>
+    <customer_email>tara.jones@example.com</customer_email>
+    <customer_name>Tara Jones</customer_name>
+    <subject>Status value is not allowed</subject>
+    <description>The status below is not one of the values the system defines.</description>
+    <status>archived</status>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-4503</customer_id>
+    <customer_email>uma.reddy@example.com</customer_email>
+    <customer_name>Uma Reddy</customer_name>
+    <subject>Unknown element in XML</subject>
+    <description>This record has a channel element, which the import does not accept.</description>
+    <channel>web</channel>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-4504</customer_id>
+    <customer_email>vera.nowicka</customer_email>
+    <customer_name>Vera Nowicka</customer_name>
+    <subject>Bad email in XML</subject>
+    <description>The customer email in this record has no at sign and no domain.</description>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-4505</customer_id>
+    <customer_email>wes.parker@example.com</customer_email>
+    <customer_name>Wes Parker</customer_name>
+    <subject>Valid ticket with tags</subject>
+    <description>This record is valid and contains one tag, so the tags list has a single item.</description>
+    <tags>
+      <tag>import</tag>
+    </tags>
+  </ticket>
+</tickets>

@@ -1,0 +1,3 @@
+customer_id,customer_email,customer_name,subject,description,category,priority,status,tags,metadata_source,metadata_browser,metadata_device_type
+CUST-4001,amy.wright@example.com,Amy Wright,"Cannot log in","I cannot log in since this morning.",account_access,high,new,login,web_form,Chrome,desktop
+CUST-4002,ben.young@example.com,Ben Young,"Broken quote in subject,"The subject above is never closed.,technical_issue,medium,new,bug,web_form,Firefox,desktop

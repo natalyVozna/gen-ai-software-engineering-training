@@ -303,3 +303,67 @@ describe('Tickets CRUD', () => {
     });
   });
 });
+
+describe('POST /tickets/import upload', () => {
+  const file = Buffer.from('[]');
+  const upload = () => request(app).post('/tickets/import');
+  const multipart = 'multipart/form-data; boundary=x';
+
+  it.each([
+    ['no body', () => upload()],
+    ['another field name', () => upload().attach('data', file, 'a.json')],
+    [
+      'two files',
+      () =>
+        upload().attach('file', file, 'a.json').attach('file', file, 'b.json'),
+    ],
+    [
+      'an extra text field',
+      () => upload().field('note', 'x').attach('file', file, 'a.json'),
+    ],
+    ['a text value as the file', () => upload().field('file', 'x')],
+  ])('returns 400 VALIDATION_ERROR for %s', async (_name, send) => {
+    const res = await send();
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it.each([
+    ['no boundary', 'multipart/form-data', 'x'],
+    ['a truncated body', multipart, '--x\r\nContent-Disposition: form-data'],
+    ['a body without parts', multipart, 'garbage'],
+  ])('returns 400 BAD_REQUEST for %s', async (_name, contentType, body) => {
+    const res = await upload().set('Content-Type', contentType).send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('BAD_REQUEST');
+  });
+
+  it('returns 415 for a body that is not multipart', async () => {
+    const res = await upload().send([ticketPayload]);
+
+    expect(res.status).toBe(415);
+    expect(res.body.error.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+  });
+
+  it('accepts a file of 1 MB and returns 413 for a larger one', async () => {
+    const limit = 1024 * 1024;
+    const json = JSON.stringify([ticketPayload]);
+
+    const accepted = await upload().attach(
+      'file',
+      Buffer.from(json.padEnd(limit)),
+      'a.json',
+    );
+    const rejected = await upload().attach(
+      'file',
+      Buffer.from(json.padEnd(limit + 1)),
+      'a.json',
+    );
+
+    expect(accepted.status).toBe(200);
+    expect(rejected.status).toBe(413);
+    expect(rejected.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+});

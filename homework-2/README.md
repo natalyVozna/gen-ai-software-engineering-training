@@ -43,6 +43,7 @@ curl -i localhost:3000/health
 |---|---|---|
 | `GET /health` | 200 | |
 | `POST /tickets` | 201, the new ticket | 400, 415 |
+| `POST /tickets/import` | 200, import summary | 400, 413, 415 |
 | `GET /tickets` | 200, array of tickets | 400 |
 | `GET /tickets/:id` | 200, the ticket | 404 |
 | `PUT /tickets/:id` | 200, the updated ticket | 400, 404, 415 |
@@ -64,6 +65,52 @@ curl -i 'localhost:3000/tickets?category=other&priority=medium&status=new'
 - **Strict input:** unknown fields and server-managed fields (`id`, `created_at`, `updated_at`, `resolved_at`, `classification`) return 400. Text fields are trimmed before validation.
 - **Content type:** `POST` and `PUT` accept `application/json` only; another content type returns 415, and a request without a body returns 400.
 - **`resolved_at`:** set when a ticket is created as or moved to `resolved` or `closed`; kept when a resolved ticket is closed or edited; cleared when the ticket is reopened.
+
+### Bulk import
+
+Send one file of at most 1 MB and 1000 records as `multipart/form-data` in the `file` field:
+
+```bash
+printf '%s\n' \
+  'customer_id,customer_email,customer_name,subject,description,tags,metadata_source' \
+  'CUST-001,jane.doe@example.com,Jane Doe,Cannot log in,The login page rejects my password.,login;urgent,web_form' \
+  > tickets.csv
+curl -i -F 'file=@tickets.csv' localhost:3000/tickets/import
+```
+
+```json
+{ "total": 1, "successful": 1, "failed": 0, "errors": [] }
+```
+
+- **Format:** chosen by the file extension (`.csv`, `.json`, `.xml`); for another extension, by the `Content-Type` of the file (`text/csv`, `application/csv`, `application/json`, `application/xml`, `text/xml`). Otherwise 415.
+- **Encoding:** UTF-8, with or without a byte order mark.
+- **Partial success:** valid records are created even if others fail. Each error has the record number `row` (from 1, without the CSV header), the `field` and a `message`.
+- **Rejected file:** an empty file, a file without tickets or with more than 1000 records (valid or not), invalid syntax, a wrong structure or non-UTF-8 text returns 400 `INVALID_FILE`, and no ticket is created.
+- **Records** follow the rules of `POST /tickets`: unknown and server-managed fields are errors.
+
+**CSV:** the first line names the columns; `tags` are separated by `;`; metadata uses the `metadata_source`, `metadata_browser` and `metadata_device_type` columns. An empty cell means that the field is not sent. Every row needs as many cells as the header, and column names must be unique.
+
+**JSON:** an array of tickets.
+
+**XML:** an empty element means that the field is not sent. All values are read as text. A document with a `<!DOCTYPE` declaration is rejected, which rules out external and expanding entities; this also applies to that text inside a comment or CDATA.
+
+```xml
+<tickets>
+  <ticket>
+    <customer_id>CUST-001</customer_id>
+    <customer_email>jane.doe@example.com</customer_email>
+    <customer_name>Jane Doe</customer_name>
+    <subject>Cannot log in</subject>
+    <description>The login page rejects my password.</description>
+    <tags>
+      <tag>login</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+    </metadata>
+  </ticket>
+</tickets>
+```
 
 ---
 
@@ -123,10 +170,10 @@ Every 4xx and 5xx response has the same shape:
 
 | Code | Status | When |
 |---|---|---|
-| `VALIDATION_ERROR` | 400 | Invalid fields (`details` lists them) |
+| `VALIDATION_ERROR` | 400 | Invalid fields (`details` lists them); a missing or unexpected file in an import |
 | `INVALID_JSON` | 400 | Malformed JSON body |
-| `INVALID_FILE` | 400 | Import file cannot be parsed |
-| `BAD_REQUEST` | 4xx | Other client errors, such as a broken gzip body or invalid percent-encoding in the URL |
+| `INVALID_FILE` | 400 | Import file cannot be read as tickets |
+| `BAD_REQUEST` | 4xx | Other client errors, such as a broken gzip or multipart body or invalid percent-encoding in the URL |
 | `NOT_FOUND` | 404 | Unknown ticket or route |
 | `PAYLOAD_TOO_LARGE` | 413 | Body or file over the size limit |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Unsupported content type, charset, content encoding or file type |
@@ -199,3 +246,35 @@ The bulk import summary is a success response with its own shape: `{ total, succ
   - `npm run typecheck`, `npm run lint`, `prettier --check` and `npm run build` are clean.
   - `npm run test:coverage`: 43 tests pass. Coverage: statements 99.26%, branches 97.91%, functions 100%, lines 100%.
   - `npm run dev` with curl: create → 201; invalid email, 201-character subject, `PUT {}`, missing body and unknown query parameter → 400; non-JSON content type → 415; unknown ticket → 404; combined filter and `PUT` → 200; `DELETE` → 204, then `GET` → 404.
+
+### Step 5 — Bulk import (code and sample data)
+
+- **Model / effort / mode:** Claude Sonnet 5.5, high effort; plan first, changes after approval
+- **Prompt:** (translated from Ukrainian) "Read homework-2/docs/PLAN.md, homework-2/CLAUDE.md and the import part of Task 1 in TASKS.md. We are doing step 5, import only; I will generate the sample data in a separate session. Give a short plan and the list of dependencies first, and make no changes until my OK."
+- **AI proposal → my decision:** `POST /tickets/import` with `multer`, one parser per format, per-record validation with the create schema, 200 with a summary, 400 `INVALID_FILE` for a broken file, a 1 MB limit and no `DOCTYPE` in XML. I approved the plan and five packages (`multer`, `@types/multer`, `csv-parse`, `fast-xml-parser`, `fast-xml-validator`), and added two requirements with tests:
+  - in XML an empty element means that the field is not sent, as in CSV, and a single `<ticket>` or `<tag>` is still read as an array;
+  - a file with a UTF-8 byte order mark is imported in all three formats.
+- **What AI got wrong / what I corrected:** the new tests and checks showed these problems, which AI then fixed:
+  - `fast-xml-validator` declares a `ValidationError` class in its types but does not export it, so `instanceof` threw and broken XML returned 500.
+  - Under Jest, `instanceof TypeError` did not match the `TextDecoder` error, so a file that was not UTF-8 returned 500; replaced with `isUtf8`.
+  - The XML parser trimmed each text part around CDATA and removed spaces inside a value; trimming now happens after parsing.
+  - A Python script that was meant to edit two source files changed nothing and printed nothing (`python3` exits with code 137 here); the type check caught it.
+- **Verification:**
+  - `npm run typecheck`, `npm run lint`, `prettier --check` and `npm run build` are clean.
+  - `npm run test:coverage`: 98 tests pass. Coverage: statements 97.68%, branches 92.75%, functions 100%, lines 99.27%.
+  - curl against the built server with temporary files: all three formats, with and without a byte order mark, return the expected summary; broken files, an empty file and a `DOCTYPE` → 400; a file over 1 MB → 413; a JSON body or an unknown file type → 415. The two import examples in this README return 200.
+  - `npm audit --omit=dev` reports no vulnerabilities.
+  - Record limit: before it was added, a 900 KB JSON file with 300,000 empty records produced a response of about 150 MB. AI reported this, and I required a limit of 1000 records. With the limit, that file and a file with 1001 records return 400 `INVALID_FILE` and store nothing; 1000 records are imported.
+- **Sample data (separate session):**
+  - **Model / effort / mode:** Claude Haiku 5.5, medium effort; one prompt, no plan step, changes made directly
+  - **Prompt:** (translated from Ukrainian) "Read homework-2/docs/PLAN.md (step 5), the sample data requirements in homework-2/TASKS.md and the Bulk import section of homework-2/README.md. Create sample_tickets.csv (50), sample_tickets.json (20) and sample_tickets.xml (30), plus invalid files for each format: broken syntax, invalid fields and an empty file. Use English, made-up data, @example.com emails only, and varied category, priority, status and texts for future classification. Do not change code. Import each file through curl, show the summaries and count the records separately. Do not commit."
+  - **AI proposal → my decision:** 12 files in `tests/fixtures/`, the location from TASKS.md and PLAN.md: 50, 20 and 30 valid records, and for each format `invalid_syntax.*`, `invalid_fields.*` and `empty.*`. Accepted as proposed.
+  - **What AI got wrong / what I corrected:**
+    - `invalid_fields.csv` was meant to have 2 valid rows, but it has 1: each of the other six rows breaks one rule. I kept the file, because the API result is correct.
+    - The first curl upload used `--form-string`, which sent the path as text instead of a file; I re-ran it with `-F`.
+  - **Verification:**
+    - Record counts from the files (`wc`, `jq length`, `grep -c`): CSV 50, JSON 20, XML 30.
+    - Valid files: HTTP 200 with `successful` 50, 20 and 30 and `failed` 0.
+    - Syntax errors → 400 `INVALID_FILE`; empty files → 400 `File is empty`.
+    - Invalid fields → 200 with partial success: CSV 1 of 7, JSON 2 of 5, XML 2 of 5.
+    - `GET /tickets` returned 105 tickets: 100 from the valid files plus 5 valid records from the invalid-field files.
