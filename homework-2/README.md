@@ -16,6 +16,106 @@ A customer support ticket system: multi-format ticket import, automatic classifi
 
 ---
 
+## Getting Started (draft)
+
+Requires Node.js `^20.19.0 || ^22.13.0 || >=24`. Run all commands from `homework-2/`.
+
+```bash
+npm install
+npm run dev            # API with reload on http://localhost:3000 (PORT overrides the port)
+curl -i localhost:3000/health
+```
+
+| Script | Purpose |
+|---|---|
+| `npm run dev` | Start the API with `tsx watch` |
+| `npm run build` / `npm start` | Compile to `dist/` and run the compiled API |
+| `npm test` | Run the Jest test suite |
+| `npm run test:coverage` | Run tests with coverage (fails below 85%) |
+| `npm run typecheck` | Type-check `src/` and `tests/` |
+| `npm run lint` / `npm run format` | ESLint / Prettier |
+
+---
+
+## Architecture (draft)
+
+### Project structure
+
+```
+homework-2/
+├── src/
+│   ├── app.ts            # createApp(): Express app without listen (used by Supertest)
+│   ├── server.ts         # reads PORT (default 3000) and starts the server
+│   ├── routes/           # HTTP layer: routing and input validation
+│   ├── services/         # business logic (tickets, import, classification)
+│   ├── repositories/     # in-memory storage
+│   ├── models/ticket.ts  # ticket types and enum values
+│   └── errors/           # HttpError, 404 handler, error handler
+├── tests/                # Jest + Supertest suites; tests/fixtures/ for sample files
+├── client/               # React + Vite front-end (own package.json)
+├── demo/                 # runnable demo scripts
+├── docs/                 # memory setup, screenshots
+└── memory/               # Claude Code auto memory
+```
+
+Layers: routes → services → repositories. Routes validate input and translate HTTP; services hold the logic; repositories only store data. Errors are thrown as `HttpError` and handled in one place.
+
+### Ticket model
+
+Fields as in `TASKS.md`, plus a `classification` object (or `null` until the ticket is classified):
+
+```ts
+classification: {
+  category, priority,
+  confidence: number,      // 0–1
+  reasoning: string,
+  keywords: string[],
+  classified_at: string,
+  overridden: boolean      // true after a manual change of category or priority
+} | null
+```
+
+Required on create: `customer_id`, `customer_email`, `customer_name`, `subject`, `description`. Optional with defaults: `category` (`other` or the classifier result), `priority` (`medium`), `status` (`new`), `tags` (`[]`), `assigned_to` (`null`), `metadata` (each field optional, enums validated). The server sets `id`, `created_at`, `updated_at` and `resolved_at`.
+
+### Error format
+
+Every 4xx and 5xx response has the same shape:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request body",
+    "details": [{ "field": "customer_email", "message": "Invalid email" }]
+  }
+}
+```
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | Invalid fields (`details` lists them) |
+| `INVALID_JSON` | 400 | Malformed JSON body |
+| `INVALID_FILE` | 400 | Import file cannot be parsed |
+| `BAD_REQUEST` | 4xx | Other client errors from the body parser |
+| `NOT_FOUND` | 404 | Unknown ticket or route |
+| `PAYLOAD_TOO_LARGE` | 413 | Body or file over the size limit |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | Unsupported charset or file type |
+| `INTERNAL_ERROR` | 500 | Unexpected error; no stack trace in the response, logged to the console |
+
+The bulk import summary is a success response with its own shape: `{ total, successful, failed, errors: [{ row, field, message }] }`.
+
+### Decisions
+
+- **Auto-classification flag:** query parameter `?auto_classify=true`, the same for `POST /tickets` and `POST /tickets/import`; the body stays the plain ticket model.
+- **Classification log:** in-memory journal plus a structured console log.
+- **CSV format:** `tags` separated by `;`; metadata as `metadata_source`, `metadata_browser`, `metadata_device_type` columns.
+- **Sample data:** in `tests/fixtures/`.
+- **Coverage:** measured for the backend only.
+- **Fifth integration test:** create with `?auto_classify=true` → manual override with `PUT` (`classification.overridden = true`) → `DELETE` → `GET` returns 404.
+- **TypeScript 6.0, not 7:** `ts-jest` and `typescript-eslint` do not support TypeScript 7 yet.
+
+---
+
 ## AI Workflow Log
 
 ### Step 1 — Auto memory and CLAUDE.md
@@ -33,3 +133,24 @@ A customer support ticket system: multi-format ticket import, automatic classifi
 - **AI proposal → my decision:** run read-only checks, write `docs/memory-setup.md` and add this log entry; approved with one correction.
 - **What AI got wrong / what I corrected:** AI's plan said `README.md` was still the HW1 template. It had already been replaced with the HW2 skeleton in step 1 (commit c1ee40d); I corrected the plan so that only this log entry was added.
 - **Verification:** `claude plugin list` shows `claude-mem@thedotmack` with `Scope: local`; the plugin is enabled in local settings and not mentioned in user settings; the viewer returns HTTP 200 and opens in the browser; `telemetry.json` is absent and `CLAUDE_MEM_TELEMETRY=0` is set. I ran the install commands myself. Isolation check: I ran a session with one prompt in an empty repository outside this one; a recount showed no claude-mem records for it. Details: [docs/memory-setup.md](docs/memory-setup.md).
+
+### Step 3 — Architecture and project skeleton
+
+- **Model / effort / mode:** Claude Opus 5.5, high effort, Plan mode, new session; plan first, changes after approval
+- **Prompt:** "Read homework-2/docs/PLAN.md. Do step 3. Plan first and wait for my OK."
+- **AI proposal → my decision:** layers routes → services → repositories, a `classification` object on the ticket, one error format, the `?auto_classify=true` flag, the dependency list and an Express 5 skeleton with `GET /health`; approved after two rounds of corrections.
+- **What AI got wrong / what I corrected:** AI found that TypeScript 7 breaks `ts-jest` and `typescript-eslint`, so TypeScript is pinned to 6.0. I corrected the plan:
+  - set `engines.node` to the range that ESLint 10 requires;
+  - map malformed JSON to 400, an oversized body to 413 and other body-parser 4xx errors to their own status, not 500;
+  - set `types`, `rootDir` and `isolatedModules` explicitly because TypeScript 6.0 changed its defaults;
+  - exclude Markdown, memory, fixtures and `client/` from Prettier;
+  - add CommonJS globals for `jest.config.js` in ESLint;
+  - test every error-handler branch now so that the 85% threshold passes;
+  - add commands and structure to `CLAUDE.md`;
+  - write memory entries in English.
+- **Verification:**
+  - `npm run typecheck`, `npm run lint` and `prettier --check` are clean.
+  - `npm test`: 7 tests pass. Coverage: statements 97.91%, branches 94.44%, functions 100%, lines 100%.
+  - `npm run build` produces `dist/server.js`, and `npm start` answers `/health`.
+  - `npm run dev` with curl: `/health` → 200, unknown route → 404 `NOT_FOUND`, malformed JSON → 400 `INVALID_JSON`, 200 KB body → 413 `PAYLOAD_TOO_LARGE`.
+  - `npm audit` reports 18 moderate issues in Jest's dev-only dependencies; the suggested fix downgrades Jest, so it was not applied.

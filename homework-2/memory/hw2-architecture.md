@@ -1,0 +1,29 @@
+---
+name: hw2-architecture
+description: "HW2 backend folder structure, error response format and run commands (decided in step 3)"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: f2385755-9442-4cd5-ba66-9cbc00cb2f15
+  modified: 2026-11-30T12:07:31.607Z
+---
+
+HW2 backend is an npm package in `homework-2/`.
+
+**Layers and folders:**
+- `src/routes/` → `src/services/` → `src/repositories/` (in-memory).
+- `src/app.ts` exports `createApp()` without `listen`, for Supertest; `src/server.ts` starts the server on `PORT`, default 3000.
+- `src/models/ticket.ts` holds the types and enum arrays, plus a nullable `classification` object (`overridden` flag for manual changes).
+- `src/errors/` holds `HttpError` and the error handler.
+- Tests are `tests/test_<name>.test.ts`; fixtures go in `tests/fixtures/`.
+
+**Error format:** `{ "error": { "code", "message", "details?": [{ field, message }] } }`.
+- Codes: `VALIDATION_ERROR`, `INVALID_JSON` and `INVALID_FILE` (400), `BAD_REQUEST` (other body-parser 4xx), `NOT_FOUND` (404), `PAYLOAD_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415), `INTERNAL_ERROR` (500, no stack in the response).
+- The import summary is a separate success shape: `{ total, successful, failed, errors: [{ row, field, message }] }`.
+- The auto-classify flag is `?auto_classify=true` on create and import.
+
+**Commands:** `npm run dev | build | start | test | test:coverage | typecheck | lint | format`. Coverage threshold is 85.
+
+**Why:** these were fixed in step 3 so that later steps (CRUD, import, classification, tests) share one structure and one error shape.
+
+**How to apply:** add new code into these layers, and throw `HttpError` instead of writing ad-hoc error JSON. TypeScript stays on 6.0 because ts-jest and typescript-eslint do not support 7. Related: [[hw2-stack-rationale]].

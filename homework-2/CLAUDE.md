@@ -9,6 +9,25 @@ Requirements: [TASKS.md](TASKS.md).
 - Tests: Jest, Supertest; coverage above 85% is measured for the backend only
 - Linting and formatting: ESLint, Prettier
 
+## Commands
+
+Run from `homework-2/`:
+
+- `npm install`: install dependencies
+- `npm run dev`: start the API with reload on port 3000 (`PORT` overrides it)
+- `npm run build` / `npm start`: compile to `dist/` and run the compiled API
+- `npm test` / `npm run test:coverage`: run Jest; coverage fails below 85%
+- `npm run typecheck`, `npm run lint`, `npm run format`: tsc, ESLint, Prettier
+
+## Project structure
+
+- `src/app.ts`: `createApp()` without `listen`, used by Supertest; `src/server.ts` starts the server
+- `src/routes/` → `src/services/` → `src/repositories/` (in-memory)
+- `src/models/ticket.ts`: ticket types and enum values
+- `src/errors/`: `HttpError`, the 404 handler and the error handler; every error response is `{ "error": { "code", "message", "details?" } }`
+- `tests/`: `test_<name>.test.ts`; sample files in `tests/fixtures/`
+- `client/`: React front-end with its own `package.json`
+
 ## Language
 
 Code, README, HOWTORUN, other documents and PR text are written in English.

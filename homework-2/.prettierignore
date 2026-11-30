@@ -1,0 +1,7 @@
+dist
+coverage
+package-lock.json
+*.md
+memory/
+tests/fixtures/
+client/
