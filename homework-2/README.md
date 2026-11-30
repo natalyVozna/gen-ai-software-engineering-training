@@ -37,6 +37,36 @@ curl -i localhost:3000/health
 
 ---
 
+## API (draft)
+
+| Method and path | Success | Errors |
+|---|---|---|
+| `GET /health` | 200 | |
+| `POST /tickets` | 201, the new ticket | 400, 415 |
+| `GET /tickets` | 200, array of tickets | 400 |
+| `GET /tickets/:id` | 200, the ticket | 404 |
+| `PUT /tickets/:id` | 200, the updated ticket | 400, 404, 415 |
+| `DELETE /tickets/:id` | 204 | 404 |
+
+```bash
+curl -i -H 'Content-Type: application/json' localhost:3000/tickets -d '{
+  "customer_id": "CUST-001",
+  "customer_email": "jane.doe@example.com",
+  "customer_name": "Jane Doe",
+  "subject": "Cannot log in",
+  "description": "The login page rejects my password since this morning."
+}'
+curl -i 'localhost:3000/tickets?category=other&priority=medium&status=new'
+```
+
+- **Filters:** `category`, `priority` and `status`, combined with AND. An unknown query parameter, an invalid value or a repeated parameter returns 400.
+- **`PUT` is a partial update:** only the fields in the body change, `metadata` is replaced as a whole, and an empty object returns 400.
+- **Strict input:** unknown fields and server-managed fields (`id`, `created_at`, `updated_at`, `resolved_at`, `classification`) return 400. Text fields are trimmed before validation.
+- **Content type:** `POST` and `PUT` accept `application/json` only; another content type returns 415, and a request without a body returns 400.
+- **`resolved_at`:** set when a ticket is created as or moved to `resolved` or `closed`; kept when a resolved ticket is closed or edited; cleared when the ticket is reopened.
+
+---
+
 ## Architecture (draft)
 
 ### Project structure
@@ -49,9 +79,9 @@ homework-2/
 │   ├── routes/           # HTTP layer: routing and input validation
 │   ├── services/         # business logic (tickets, import, classification)
 │   ├── repositories/     # in-memory storage
-│   ├── models/ticket.ts  # ticket types and enum values
+│   ├── models/           # ticket types, enum values and zod schemas
 │   └── errors/           # HttpError, 404 handler, error handler
-├── tests/                # Jest + Supertest suites; tests/fixtures/ for sample files
+├── tests/                # Jest + Supertest suites; tests/helpers/ and tests/fixtures/
 ├── client/               # React + Vite front-end (own package.json)
 ├── demo/                 # runnable demo scripts
 ├── docs/                 # memory setup, screenshots
@@ -96,10 +126,10 @@ Every 4xx and 5xx response has the same shape:
 | `VALIDATION_ERROR` | 400 | Invalid fields (`details` lists them) |
 | `INVALID_JSON` | 400 | Malformed JSON body |
 | `INVALID_FILE` | 400 | Import file cannot be parsed |
-| `BAD_REQUEST` | 4xx | Other client errors from the body parser |
+| `BAD_REQUEST` | 4xx | Other client errors, such as a broken gzip body or invalid percent-encoding in the URL |
 | `NOT_FOUND` | 404 | Unknown ticket or route |
 | `PAYLOAD_TOO_LARGE` | 413 | Body or file over the size limit |
-| `UNSUPPORTED_MEDIA_TYPE` | 415 | Unsupported charset or file type |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | Unsupported content type, charset, content encoding or file type |
 | `INTERNAL_ERROR` | 500 | Unexpected error; no stack trace in the response, logged to the console |
 
 The bulk import summary is a success response with its own shape: `{ total, successful, failed, errors: [{ row, field, message }] }`.
@@ -154,3 +184,18 @@ The bulk import summary is a success response with its own shape: `{ total, succ
   - `npm run build` produces `dist/server.js`, and `npm start` answers `/health`.
   - `npm run dev` with curl: `/health` → 200, unknown route → 404 `NOT_FOUND`, malformed JSON → 400 `INVALID_JSON`, 200 KB body → 413 `PAYLOAD_TOO_LARGE`.
   - `npm audit` reports 18 moderate issues in Jest's dev-only dependencies; the suggested fix downgrades Jest, so it was not applied.
+
+### Step 4 — Tickets CRUD, filters and validation
+
+- **Model / effort / mode:** Claude Sonnet 5.5, medium effort, new session; plan first, changes after approval
+- **Prompt:** "Read homework-2/docs/PLAN.md, homework-2/CLAUDE.md and Task 1 in TASKS.md. We are doing step 4. Give a short plan first and make no changes until my OK."
+- **AI proposal → my decision:** zod schemas, a repository, a service and a router for the five CRUD endpoints; partial `PUT`, rejection of unknown fields and query parameters, and `resolved_at` rules. I approved the `zod` dependency and all four behaviour decisions, with two additions.
+- **What AI got wrong / what I corrected:**
+  - The plan did not address zod 4 applying `.default()` to optional fields. I required the update schema not to be derived from the create schema with defaults, so that a partial `PUT` cannot reset `status`, `priority`, `category` or `tags`, plus tests for it.
+  - The plan did not define the content type behaviour. I required 415 for a non-JSON `Content-Type`, 400 for a missing body and no 500.
+  - During verification, a broken gzip body and invalid percent-encoding in `/tickets/:id` returned 500. AI changed the error handler to keep the 4xx status and added tests.
+  - A script that was meant to append the API tests changed nothing and reported no error. AI noticed the low test count and added the tests again.
+- **Verification:**
+  - `npm run typecheck`, `npm run lint`, `prettier --check` and `npm run build` are clean.
+  - `npm run test:coverage`: 43 tests pass. Coverage: statements 99.26%, branches 97.91%, functions 100%, lines 100%.
+  - `npm run dev` with curl: create → 201; invalid email, 201-character subject, `PUT {}`, missing body and unknown query parameter → 400; non-JSON content type → 415; unknown ticket → 404; combined filter and `PUT` → 200; `DELETE` → 204, then `GET` → 404.

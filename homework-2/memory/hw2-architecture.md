@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: f2385755-9442-4cd5-ba66-9cbc00cb2f15
-  modified: 2026-11-30T12:07:31.607Z
+  modified: 2026-11-30T12:15:03.624Z
 ---
 
 HW2 backend is an npm package in `homework-2/`.
@@ -18,7 +18,7 @@ HW2 backend is an npm package in `homework-2/`.
 - Tests are `tests/test_<name>.test.ts`; fixtures go in `tests/fixtures/`.
 
 **Error format:** `{ "error": { "code", "message", "details?": [{ field, message }] } }`.
-- Codes: `VALIDATION_ERROR`, `INVALID_JSON` and `INVALID_FILE` (400), `BAD_REQUEST` (other body-parser 4xx), `NOT_FOUND` (404), `PAYLOAD_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415), `INTERNAL_ERROR` (500, no stack in the response).
+- Codes: `VALIDATION_ERROR`, `INVALID_JSON` and `INVALID_FILE` (400), `BAD_REQUEST` (other client 4xx from Express or the body parser), `NOT_FOUND` (404), `PAYLOAD_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415), `INTERNAL_ERROR` (500, no stack in the response).
 - The import summary is a separate success shape: `{ total, successful, failed, errors: [{ row, field, message }] }`.
 - The auto-classify flag is `?auto_classify=true` on create and import.
 

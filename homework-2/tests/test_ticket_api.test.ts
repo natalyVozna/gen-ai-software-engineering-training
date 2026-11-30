@@ -2,6 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { errorHandler } from '../src/errors/errorHandler';
+import { ticketPayload } from './helpers/ticketPayload';
 
 const app = createApp();
 
@@ -75,6 +76,24 @@ describe('Ticket API', () => {
     });
   });
 
+  it('returns 400 for a broken gzip body', async () => {
+    const res = await request(app)
+      .post('/tickets')
+      .set('Content-Type', 'application/json')
+      .set('Content-Encoding', 'gzip')
+      .send('not gzip');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('BAD_REQUEST');
+  });
+
+  it('returns 400 for a ticket id with invalid percent-encoding', async () => {
+    const res = await request(app).get('/tickets/%E0%A4%A');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('BAD_REQUEST');
+  });
+
   it('returns 500 INTERNAL_ERROR without leaking error details', async () => {
     const consoleError = jest
       .spyOn(console, 'error')
@@ -90,5 +109,197 @@ describe('Ticket API', () => {
     expect(res.text).not.toContain('stack');
     expect(consoleError).toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+});
+
+describe('Tickets CRUD', () => {
+  const unknownId = '00000000-0000-0000-0000-000000000000';
+  let app: express.Express;
+
+  beforeEach(() => {
+    app = createApp();
+  });
+
+  async function createTicket(overrides: object = {}) {
+    const res = await request(app)
+      .post('/tickets')
+      .send({ ...ticketPayload, ...overrides });
+    expect(res.status).toBe(201);
+    return res.body;
+  }
+
+  it('POST /tickets creates a ticket that GET /tickets/:id returns', async () => {
+    const ticket = await createTicket();
+
+    expect(ticket).toMatchObject({
+      ...ticketPayload,
+      id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      resolved_at: null,
+      classification: null,
+    });
+    const res = await request(app).get(`/tickets/${ticket.id}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(ticket);
+  });
+
+  it('POST /tickets reports every invalid field', async () => {
+    const res = await request(app)
+      .post('/tickets')
+      .send({
+        ...ticketPayload,
+        customer_email: 'nope',
+        subject: 'x'.repeat(201),
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.details).toEqual([
+      { field: 'customer_email', message: expect.any(String) },
+      { field: 'subject', message: expect.any(String) },
+    ]);
+  });
+
+  it('POST and PUT reject unknown and server-managed fields', async () => {
+    const { id } = await createTicket();
+
+    const created = await request(app)
+      .post('/tickets')
+      .send({ ...ticketPayload, id: unknownId });
+    const updated = await request(app)
+      .put(`/tickets/${id}`)
+      .send({ resolved_at: null, metadata: { os: 'linux' } });
+
+    expect(created.status).toBe(400);
+    expect(created.body.error.details).toEqual([
+      { field: 'id', message: 'Unknown field' },
+    ]);
+    expect(updated.status).toBe(400);
+    expect(updated.body.error.details).toEqual([
+      { field: 'metadata.os', message: 'Unknown field' },
+      { field: 'resolved_at', message: 'Unknown field' },
+    ]);
+  });
+
+  it('GET /tickets combines the category, priority and status filters', async () => {
+    const match = { category: 'billing_question', priority: 'high' };
+    const expected = await createTicket(match);
+    await createTicket({ ...match, priority: 'low' });
+    await createTicket({ ...match, category: 'other' });
+    await createTicket({ ...match, status: 'closed' });
+
+    const all = await request(app).get('/tickets');
+    const filtered = await request(app)
+      .get('/tickets')
+      .query({ ...match, status: 'new' });
+
+    expect(all.body).toHaveLength(4);
+    expect(filtered.status).toBe(200);
+    expect(filtered.body).toEqual([expected]);
+  });
+
+  it.each([
+    ['category=spam', 'category'],
+    ['catgory=other', 'catgory'],
+    ['status=new&status=closed', 'status'],
+  ])('GET /tickets?%s returns 400', async (query, field) => {
+    const res = await request(app).get(`/tickets?${query}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.details[0].field).toBe(field);
+  });
+
+  it('PUT with only a subject keeps every other field', async () => {
+    const ticket = await createTicket({
+      category: 'billing_question',
+      priority: 'urgent',
+      status: 'resolved',
+      assigned_to: 'agent-7',
+      tags: ['invoice'],
+      metadata: { source: 'email', device_type: 'mobile' },
+    });
+
+    const res = await request(app)
+      .put(`/tickets/${ticket.id}`)
+      .send({ subject: 'Updated subject' });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      ...ticket,
+      subject: 'Updated subject',
+      updated_at: expect.any(String),
+    });
+  });
+
+  it('PUT replaces metadata as a whole', async () => {
+    const { id } = await createTicket({ metadata: { source: 'email' } });
+
+    const res = await request(app)
+      .put(`/tickets/${id}`)
+      .send({ metadata: { browser: 'Safari' } });
+
+    expect(res.body.metadata).toEqual({ browser: 'Safari' });
+  });
+
+  it('PUT with an empty object returns 400', async () => {
+    const { id } = await createTicket();
+
+    const res = await request(app).put(`/tickets/${id}`).send({});
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.details).toEqual([
+      { field: 'body', message: 'At least one field is required' },
+    ]);
+  });
+
+  it('DELETE /tickets/:id returns 204 and removes the ticket', async () => {
+    const { id } = await createTicket();
+
+    const deleted = await request(app).delete(`/tickets/${id}`);
+
+    expect(deleted.status).toBe(204);
+    expect((await request(app).get(`/tickets/${id}`)).status).toBe(404);
+  });
+
+  it.each(['get', 'put', 'delete'] as const)(
+    '%s of an unknown ticket returns 404',
+    async (method) => {
+      const pending = request(app)[method](`/tickets/${unknownId}`);
+
+      const res = await (method === 'put'
+        ? pending.send({ subject: 'Missing' })
+        : pending);
+
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe('NOT_FOUND');
+    },
+  );
+
+  describe.each(['post', 'put'] as const)('%s body type', (method) => {
+    async function send(headers: Record<string, string>, body?: string) {
+      const path =
+        method === 'put' ? `/tickets/${(await createTicket()).id}` : '/tickets';
+      const pending = request(app)[method](path).set(headers);
+      return body === undefined ? pending : pending.send(body);
+    }
+
+    it.each(['text/plain', 'application/x-www-form-urlencoded'])(
+      'returns 415 for %s',
+      async (contentType) => {
+        const res = await send({ 'Content-Type': contentType }, 'subject=x');
+
+        expect(res.status).toBe(415);
+        expect(res.body.error.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+      },
+    );
+
+    it.each<[string, Record<string, string>]>([
+      ['no Content-Type', {}],
+      ['a JSON Content-Type', { 'Content-Type': 'application/json' }],
+    ])('returns 400 without a body and with %s', async (_name, headers) => {
+      const res = await send(headers);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    });
   });
 });

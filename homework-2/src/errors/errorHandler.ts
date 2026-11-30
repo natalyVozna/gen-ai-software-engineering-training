@@ -1,25 +1,21 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { HttpError } from './httpError';
 
-interface BodyParserError extends Error {
+// Errors that Express, its router and the body parser raise for bad requests.
+interface ClientError extends Error {
   status: number;
-  type: string;
+  type?: string;
 }
 
-function isClientBodyParserError(err: unknown): err is BodyParserError {
+function isClientError(err: unknown): err is ClientError {
   if (!(err instanceof Error)) return false;
-  const { status, type } = err as Partial<BodyParserError>;
-  return (
-    typeof type === 'string' &&
-    typeof status === 'number' &&
-    status >= 400 &&
-    status < 500
-  );
+  const { status } = err as Partial<ClientError>;
+  return typeof status === 'number' && status >= 400 && status < 500;
 }
 
 function toHttpError(err: unknown): HttpError | null {
   if (err instanceof HttpError) return err;
-  if (!isClientBodyParserError(err)) return null;
+  if (!isClientError(err)) return null;
   if (err.type === 'entity.parse.failed') {
     return new HttpError(400, 'INVALID_JSON', 'Request body is not valid JSON');
   }
