@@ -45,6 +45,7 @@ curl -i localhost:3000/health
 | `POST /tickets` | 201, the new ticket | 400, 415 |
 | `POST /tickets/import` | 200, import summary | 400, 413, 415 |
 | `GET /tickets` | 200, array of tickets | 400 |
+| `POST /tickets/:id/auto-classify` | 200, the classification | 404 |
 | `GET /tickets/:id` | 200, the ticket | 404 |
 | `PUT /tickets/:id` | 200, the updated ticket | 400, 404, 415 |
 | `DELETE /tickets/:id` | 204 | 404 |
@@ -112,6 +113,66 @@ curl -i -F 'file=@tickets.csv' localhost:3000/tickets/import
 </tickets>
 ```
 
+### Auto-classification
+
+```bash
+curl -i -H 'Content-Type: application/json' 'localhost:3000/tickets?auto_classify=true' -d '{
+  "customer_id": "CUST-001",
+  "customer_email": "jane.doe@example.com",
+  "customer_name": "Jane Doe",
+  "subject": "Cannot log in",
+  "description": "Critical: the login page rejects my password."
+}'
+curl -i -X POST localhost:3000/tickets/<id>/auto-classify
+```
+
+```json
+{
+  "category": "account_access",
+  "priority": "urgent",
+  "confidence": 0.95,
+  "reasoning": "Category account_access: matched \"login\", \"password\" (score 3). Priority urgent: matched \"critical\".",
+  "keywords": ["login", "critical", "password"],
+  "classified_at": "2026-11-30T13:00:26.136Z",
+  "overridden": false
+}
+```
+
+- **On create and import:** add `?auto_classify=true` (`true` or `false`; any other value or query parameter returns 400). A `category` or `priority` that is sent is kept; if it differs from the result, the ticket is marked `overridden`.
+- **Endpoint:** replaces `category` and `priority`, including manual values, and resets `overridden`.
+- **Manual override:** a `PUT` that sets `category` or `priority` to a value other than the classifier's marks the classification `overridden`. The `classification` object keeps the classifier's values.
+- **Log:** each classification and override is kept in memory and printed as one JSON line with the ticket id, trigger (`create`, `import`, `endpoint`, `override`), category, priority, confidence, keywords, previous values (for a change) and time.
+
+#### Rules
+
+The classifier reads the subject and description, case-insensitively and by whole words; line breaks and repeated spaces count as one space. Variants of a keyword (`crash`, `crashed`; `login`, `log in`) count once, and a fragment of text counts once: the longer phrase wins.
+
+| Category | Keywords |
+|---|---|
+| `account_access` | login, sign in, password, 2fa / two-factor, locked out, verification code, can't access / cannot access |
+| `billing_question` | payment, invoice, refund, charged, billing, subscription, receipt, credit card |
+| `bug_report` | bug, defect, steps to reproduce, to reproduce, reproducible, expected result, actual result, regression |
+| `technical_issue` | error, crash, not working / doesn't work, timeout / timed out, fail, broken, freeze |
+| `feature_request` | feature, enhancement, suggestion / suggest, would be nice, please add, add support |
+
+| Priority | Keywords |
+|---|---|
+| `urgent` | can't access / cannot access, critical, production down, security |
+| `high` | important, blocking / blocker, asap |
+| `low` | minor, cosmetic, suggestion |
+| `medium` | none of the above |
+
+- **Category:** a keyword scores 2 in the subject and 1 in the description. The highest total wins; a tie is broken by the order of the table above. Without keywords the category is `other`.
+- **Priority:** the highest level found wins.
+- **Confidence** (of the category): `min(0.95, top / total × min(1, 0.4 + 0.2 × top))`, rounded to two decimals, where `top` is the winning score and `total` the sum of all scores; 0.2 without keywords.
+
+#### Limitations
+
+- English keywords only; negation ("not critical") is not detected.
+- Wording outside the lists gives `other`: on the 50 CSV sample tickets the classifier agrees with the category in the file for 36.
+- A `PUT` that restores the classifier's values is not logged, and `overridden` stays `true`.
+- The in-memory log has no endpoint and is lost on restart.
+
 ---
 
 ## Architecture (draft)
@@ -148,11 +209,11 @@ classification: {
   reasoning: string,
   keywords: string[],
   classified_at: string,
-  overridden: boolean      // true after a manual change of category or priority
+  overridden: boolean      // true when a manual category or priority differs from the result
 } | null
 ```
 
-Required on create: `customer_id`, `customer_email`, `customer_name`, `subject`, `description`. Optional with defaults: `category` (`other` or the classifier result), `priority` (`medium`), `status` (`new`), `tags` (`[]`), `assigned_to` (`null`), `metadata` (each field optional, enums validated). The server sets `id`, `created_at`, `updated_at` and `resolved_at`.
+Required on create: `customer_id`, `customer_email`, `customer_name`, `subject`, `description`. Optional with defaults: `category` (`other` or the classifier result), `priority` (`medium` or the classifier result), `status` (`new`), `tags` (`[]`), `assigned_to` (`null`), `metadata` (each field optional, enums validated). The server sets `id`, `created_at`, `updated_at` and `resolved_at`.
 
 ### Error format
 
@@ -278,3 +339,26 @@ The bulk import summary is a success response with its own shape: `{ total, succ
     - Syntax errors → 400 `INVALID_FILE`; empty files → 400 `File is empty`.
     - Invalid fields → 200 with partial success: CSV 1 of 7, JSON 2 of 5, XML 2 of 5.
     - `GET /tickets` returned 105 tickets: 100 from the valid files plus 5 valid records from the invalid-field files.
+
+### Step 6 — Auto-classification
+
+- **Model / effort / mode:** plan: Claude Opus 5.5 in Plan mode; implementation: Claude Sonnet 5.5
+- **Prompt:** (translated from Ukrainian) "Read homework-2/docs/PLAN.md (step 6), homework-2/CLAUDE.md and Task 2 in TASKS.md. Make a plan for auto-classification: category and priority rules, keyword conflicts, the confidence formula, the auto_classify flag for create and import, override through PUT, logging. Make no changes, plan first."
+- **Memory check first:** in a new session I asked for the stack, endpoints and error format with a source for each fact, and for the import history from claude-mem.
+- **AI proposal → my decision:** keyword rules in a pure function, weighted category scores with a fixed tie order, the confidence formula above, and an injected decision log. I decided that explicit values are kept on create and import, and that the endpoint replaces manual values.
+- **What AI got wrong / what I corrected:**
+  - The plan counted "steps to reproduce" twice, because it contains "to reproduce". I required one match per fragment of text.
+  - The plan counted `crash`, `crashes` and `crashed` as separate keywords, which inflated confidence. I required variants to count once.
+  - A Python script that was meant to edit the source files changed nothing (`python3` exits with code 137 here). AI noticed it with `git status` and applied the edits with Node.
+- **Verification:**
+  - `npm run typecheck`, `npm run lint`, `prettier --check` and `npm run build` are clean.
+  - `npm run test:coverage`: 136 tests pass. Coverage: statements 98.33%, branches 93.61%, functions 100%, lines 99.47%.
+  - curl against the built server: create with and without the flag, an explicit value, the endpoint, a `PUT` override and re-classification; `auto_classify=yes` → 400, unknown id → 404. Importing `sample_tickets.csv` with the flag classified 50 of 50 tickets.
+- **Final check before the commit (separate session, autonomous mode):**
+  - **Model / effort / mode:** Claude Sonnet 5.5; autonomous mode: I allowed the AI in advance to edit, verify and commit, and the edits were not approved one by one
+  - **Prompt:** (translated from Ukrainian) "Work autonomously. Step 6: check that the implementation matches the plan for step 6 and Task 2, finish what is missing, run the checks and curl, commit."
+  - **What AI got wrong / what I corrected:** the AI found that a keyword of several words was not detected when a line break or a double space split it (`production\ndown` gave `medium`). It reproduced the problem, collapsed whitespace before matching and added a test. I have not reviewed this change by hand yet.
+  - **Verification:**
+    - `npm run typecheck`, `npm run lint`, `prettier --check` and `npm run build` are clean.
+    - `npm run test:coverage`: 137 tests pass. Coverage: statements 98.33%, branches 93.61%, functions 100%, lines 99.47%.
+    - curl against the built server: an example for each category and priority, two keyword conflicts, a text without keywords (`other` / `medium`), create without the flag, the endpoint, a `PUT` override, re-classification, an explicit value, 400 and 404. Import with the flag classified 50, 20 and 30 sample tickets; on the CSV file the classifier agrees with the category in the file for 36 of 50.

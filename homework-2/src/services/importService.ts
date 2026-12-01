@@ -73,7 +73,10 @@ export class ImportService {
   constructor(private readonly tickets: TicketService) {}
 
   // A rejected file creates no tickets: all checks come before the first one.
-  import(file: ImportFile): ImportSummary {
+  import(
+    file: ImportFile,
+    { autoClassify = false }: { autoClassify?: boolean } = {},
+  ): ImportSummary {
     const { parse } = findFormat(file);
     const text = decodeUtf8(file.buffer);
     if (!text.trim()) throw invalidFile('File is empty');
@@ -90,7 +93,7 @@ export class ImportService {
     records.forEach((record, index) => {
       const result = createTicketSchema.safeParse(record);
       if (result.success) {
-        this.tickets.create(result.data);
+        this.tickets.create(result.data, { autoClassify, trigger: 'import' });
         successful += 1;
         return;
       }

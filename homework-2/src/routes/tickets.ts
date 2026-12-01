@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { HttpError } from '../errors/httpError';
 import {
+  autoClassifyQuerySchema,
   createTicketSchema,
   ticketFiltersSchema,
   updateTicketSchema,
@@ -21,17 +22,25 @@ export function createTicketRouter(
   const router = Router();
 
   router.post('/', requireJson, (req, res) => {
+    const query = validate(autoClassifyQuerySchema, req.query, 'query');
     const input = validate(createTicketSchema, req.body, 'body');
-    res.status(201).json(service.create(input));
+    const options = { autoClassify: query.auto_classify };
+    res.status(201).json(service.create(input, options));
   });
 
   router.post('/import', requireMultipart, uploadFile, (req, res) => {
+    const query = validate(autoClassifyQuerySchema, req.query, 'query');
     if (!req.file) {
       throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid request body', [
         { field: FILE_FIELD, message: 'A file is required' },
       ]);
     }
-    res.json(importService.import(req.file));
+    const options = { autoClassify: query.auto_classify };
+    res.json(importService.import(req.file, options));
+  });
+
+  router.post('/:id/auto-classify', (req, res) => {
+    res.json(service.classify(req.params.id));
   });
 
   router.get('/', (req, res) => {

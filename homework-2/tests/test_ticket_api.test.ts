@@ -134,6 +134,8 @@ describe('Tickets CRUD', () => {
     expect(ticket).toMatchObject({
       ...ticketPayload,
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      category: 'other',
+      priority: 'medium',
       resolved_at: null,
       classification: null,
     });

@@ -3,12 +3,16 @@ import { errorHandler, notFoundHandler } from './errors/errorHandler';
 import { TicketRepository } from './repositories/ticketRepository';
 import { healthRouter } from './routes/health';
 import { createTicketRouter } from './routes/tickets';
+import { ClassificationLog } from './services/classificationLog';
 import { ImportService } from './services/importService';
 import { TicketService } from './services/ticketService';
 
 export function createApp() {
   const app = express();
-  const ticketService = new TicketService(new TicketRepository());
+  const ticketService = new TicketService(
+    new TicketRepository(),
+    new ClassificationLog(),
+  );
   const importService = new ImportService(ticketService);
 
   app.use(express.json());

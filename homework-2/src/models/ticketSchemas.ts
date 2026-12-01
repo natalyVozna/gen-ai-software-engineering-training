@@ -33,8 +33,9 @@ const ticketFields = {
 
 export const createTicketSchema = z.strictObject({
   ...ticketFields,
-  category: ticketFields.category.default('other'),
-  priority: ticketFields.priority.default('medium'),
+  // TicketService defaults these two: it must know whether they were sent.
+  category: ticketFields.category.optional(),
+  priority: ticketFields.priority.optional(),
   status: ticketFields.status.default('new'),
   assigned_to: ticketFields.assigned_to.default(null),
   tags: ticketFields.tags.default([]),
@@ -52,6 +53,13 @@ export const ticketFiltersSchema = z.strictObject({
   category: ticketFields.category.optional(),
   priority: ticketFields.priority.optional(),
   status: ticketFields.status.optional(),
+});
+
+export const autoClassifyQuerySchema = z.strictObject({
+  auto_classify: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => value === 'true'),
 });
 
 export type CreateTicketInput = z.infer<typeof createTicketSchema>;

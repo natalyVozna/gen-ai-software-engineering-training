@@ -3,6 +3,7 @@ import {
   updateTicketSchema,
 } from '../src/models/ticketSchemas';
 import { TicketRepository } from '../src/repositories/ticketRepository';
+import { ClassificationLog } from '../src/services/classificationLog';
 import { TicketService } from '../src/services/ticketService';
 import { ticketPayload } from './helpers/ticketPayload';
 
@@ -18,8 +19,6 @@ describe('Ticket model validation', () => {
   it('applies defaults on create', () => {
     expect(createTicketSchema.parse(ticketPayload)).toEqual({
       ...ticketPayload,
-      category: 'other',
-      priority: 'medium',
       status: 'new',
       assigned_to: null,
       tags: [],
@@ -96,7 +95,10 @@ describe('resolved_at', () => {
 
   beforeEach(() => {
     jest.useFakeTimers({ now: new Date(firstResolution) });
-    service = new TicketService(new TicketRepository());
+    service = new TicketService(
+      new TicketRepository(),
+      new ClassificationLog(),
+    );
   });
 
   afterEach(() => {
