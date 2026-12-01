@@ -135,7 +135,7 @@ describe('Integration workflows', () => {
     ]);
   });
 
-  it('handles 30 concurrent creates and 60 concurrent reads, updates and filtered lists', async () => {
+  it('handles 30 concurrent creates and 90 concurrent reads, updates and filtered lists', async () => {
     const creates = await Promise.all(
       Array.from({ length: 30 }, (_, index) =>
         request(app)

@@ -1,36 +1,77 @@
 # Homework 2: Intelligent Customer Support System
 
 > **Student Name**: Natalia Nesterchuk
-> **Date Submitted**: 2026-11-30
-> **AI Tools Used**: Claude Code
+> **Date Submitted**: 2026-12-01
+> **AI Tools Used**: Claude Code with Claude Sonnet 5.5, Claude Opus 5.5 and Claude Haiku 5.5; the claude-mem plugin; Claude Code auto memory; the skills `frontend-design`, `web-design-guidelines` and `claude-md-management`
 
 ---
 
 ## Project Overview
 
-A customer support ticket system: multi-format ticket import, automatic classification and a web front-end. See [TASKS.md](TASKS.md) for the requirements. Work in progress.
+A customer support ticket system: an API that imports tickets in several formats, classifies them automatically, and a web front-end for support agents. The requirements are in [TASKS.md](TASKS.md).
 
-**Stack:** Node.js, Express and TypeScript with in-memory storage; React, Vite and TypeScript; Jest and Supertest; ESLint and Prettier.
+**Features**
+
+- **Bulk import** of CSV, JSON and XML files (up to 1 MB and 1000 records) with per-record validation and a summary of the failed records.
+- **Validation:** one zod schema for the API, the import and the front-end; every error has the same JSON shape.
+- **Tickets CRUD** with filters by category, priority and status (`POST`, `GET`, `PUT`, `DELETE`).
+- **Auto-classification** by keyword rules: category, priority, confidence, reasoning and found keywords; a manual override is detected, and every decision is logged.
+- **Web front-end** (React + Vite): list, filters, create and edit, details, import and classification.
+
+**Stack:** Node.js, Express 5 and TypeScript with in-memory storage; React, Vite and TypeScript; Jest and Supertest; ESLint and Prettier.
 
 **Why this stack:** one language (TypeScript) for the backend and the front-end; React and Vite are already familiar; Express is simple and allowed by `TASKS.md`.
 
 ---
 
-## Getting Started (draft)
+## Architecture
 
-Requires Node.js `^20.19.0 || ^22.13.0 || >=24`. The API and the front-end are two npm packages; run each in its own terminal.
+```mermaid
+flowchart LR
+    Browser["Browser: React UI (Vite, port 5173)"]
+    Client["curl / demo.sh / Supertest"]
+    subgraph API ["Express API (port 3000)"]
+        Routes["routes: HTTP and input validation"]
+        Services["services: tickets, import, classifier"]
+        Repo["repositories: in-memory storage"]
+        Errors["errors: HttpError and error handler"]
+    end
+    Parsers["importParsers: CSV, JSON, XML"]
+    Log["classification log (in memory)"]
 
-### API
+    Browser -->|"/tickets (Vite proxy)"| Routes
+    Client --> Routes
+    Routes --> Services
+    Services --> Repo
+    Services --> Parsers
+    Services --> Log
+    Routes -.-> Errors
+```
 
-Run from `homework-2/`:
+Layers: routes → services → repositories. Routes validate input and translate HTTP; services hold the logic; repositories only store data. Errors are thrown as `HttpError` and handled in one place. The full description and decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+---
+
+## Installation and Setup
+
+Requires Node.js `^20.19.0 || ^22.13.0 || >=24`. The API and the front-end are two npm packages. The full guide is in [HOWTORUN.md](HOWTORUN.md).
 
 ```bash
+cd homework-2
 npm install
-npm run dev            # API with reload on http://localhost:3000 (PORT overrides the port)
+npm run dev            # API on http://localhost:3000 (PORT overrides the port)
 curl -i localhost:3000/health
 ```
 
-| Script | Purpose |
+In a second terminal, start the UI (the API must be running):
+
+```bash
+cd homework-2/client
+npm install
+npm run dev            # UI on http://localhost:5173
+```
+
+| Script (from `homework-2/`) | Purpose |
 |---|---|
 | `npm run dev` | Start the API with `tsx watch` |
 | `npm run build` / `npm start` | Compile to `dist/` and run the compiled API |
@@ -39,124 +80,64 @@ curl -i localhost:3000/health
 | `npm run typecheck` | Type-check `src/` and `tests/` |
 | `npm run lint` / `npm run format` | ESLint / Prettier |
 
-### Web front-end
+### Demo
 
-Start the API first, then run from `homework-2/client/`:
+With the API running:
 
 ```bash
-npm install
-npm run dev            # UI on http://localhost:5173
+./demo/demo.sh
 ```
 
-| Script | Purpose |
+The script creates a ticket, imports the sample CSV with auto-classification, classifies and filters tickets, and prints each response. `BASE_URL=http://localhost:3100 ./demo/demo.sh` targets another API address.
+
+### Tests
+
+```bash
+npm test                 # all suites
+npm run test:coverage    # with the coverage report
+```
+
+Result of the final run: **8 suites, 56 tests, all passing**.
+
+| File | Tests |
 |---|---|
-| `npm run dev` | Start the Vite dev server (port 5173, or the next free port) |
-| `npm run build` / `npm run preview` | Type-check and build to `dist/`; serve the build on http://localhost:4173 |
-| `npm run typecheck` | Type-check the client |
-| `npm run lint` / `npm run format` | ESLint / Prettier |
-| `npx prettier --check .` | Check formatting without changing files |
+| `tests/test_ticket_api.test.ts` | 11 |
+| `tests/test_ticket_model.test.ts` | 9 |
+| `tests/test_import_csv.test.ts` | 6 |
+| `tests/test_import_json.test.ts` | 5 |
+| `tests/test_import_xml.test.ts` | 5 |
+| `tests/test_categorization.test.ts` | 10 |
+| `tests/test_integration.test.ts` | 5 |
+| `tests/test_performance.test.ts` | 5 |
+
+Coverage (backend only, threshold 85%): statements 98.34%, branches 93.61%, functions 100%, lines 99.48%. The client has no automated tests; it was checked in a browser (see the AI Workflow Log). More in [TESTING_GUIDE.md](TESTING_GUIDE.md).
+
+**Sample data** is in `tests/fixtures/`: `sample_tickets.csv` (50 tickets), `sample_tickets.json` (20), `sample_tickets.xml` (30), and for each format `invalid_syntax.*`, `invalid_fields.*` and `empty.*` for the error cases.
 
 ---
 
-## Web front-end
-
-A React single-page app for support agents. All ticket data comes from the API.
-
-| Feature | Where |
-|---|---|
-| List and filters by category, priority and status | Start screen; the filters are kept in the address bar |
-| Create and edit with client-side validation | **New ticket**; **Edit ticket** on a ticket |
-| Details, classification and metadata | Select a ticket |
-| Bulk import of CSV, JSON and XML | **Import**; shows totals and the failed records |
-| Auto-classification | **Auto-classify** on a ticket (category, priority, confidence, reasoning, keywords); a checkbox on create and import |
-| Success and error feedback | A message at the bottom for success; errors next to the field or action, with **Try again** for failed loads |
-
-- **API connection:** Vite proxies `/tickets` to `http://localhost:3000` in `dev` and `preview`, so the browser sees one origin and the API needs no CORS setup. If the API runs on another port, change `client/vite.config.ts`. A deployment without Vite needs its own reverse proxy.
-- **Screens:** the URL hash holds the screen (`#/`, `#/new`, `#/import`, `#/tickets/:id`, `#/tickets/:id/edit`), so reload and Back work without a router library.
-- **Validation:** the rules and messages follow the API schema; enum values and length limits come from the shared `src/models/ticket.ts`. Errors returned by the API are shown next to the matching field.
-- **Editing:** only the changed fields are sent. Leaving a changed form through a link, a reload or a closed tab asks for confirmation.
-- **Layout:** two panes from 900 px; below that, the list and the ticket are separate screens. The colored edge of a row shows its priority, which is also written as text.
-- **Limitations:** no delete button and no pagination; browser Back does not ask about unsaved changes; no dark theme. Safari (desktop and iOS) has not been checked yet.
-
----
-
-## API (draft)
+## API
 
 | Method and path | Success | Errors |
 |---|---|---|
 | `GET /health` | 200 | |
-| `POST /tickets` | 201, the new ticket | 400, 415 |
+| `POST /tickets` | 201, the new ticket | 400, 413, 415 |
 | `POST /tickets/import` | 200, import summary | 400, 413, 415 |
 | `GET /tickets` | 200, array of tickets | 400 |
 | `POST /tickets/:id/auto-classify` | 200, the classification | 404 |
 | `GET /tickets/:id` | 200, the ticket | 404 |
-| `PUT /tickets/:id` | 200, the updated ticket | 400, 404, 415 |
+| `PUT /tickets/:id` | 200, the updated ticket | 400, 404, 413, 415 |
 | `DELETE /tickets/:id` | 204 | 404 |
 
-```bash
-curl -i -H 'Content-Type: application/json' localhost:3000/tickets -d '{
-  "customer_id": "CUST-001",
-  "customer_email": "jane.doe@example.com",
-  "customer_name": "Jane Doe",
-  "subject": "Cannot log in",
-  "description": "The login page rejects my password since this morning."
-}'
-curl -i 'localhost:3000/tickets?category=other&priority=medium&status=new'
-```
+All fields, request and response examples, and the error codes are in [API_REFERENCE.md](API_REFERENCE.md). Key rules:
 
-- **Filters:** `category`, `priority` and `status`, combined with AND. An unknown query parameter, an invalid value or a repeated parameter returns 400.
-- **`PUT` is a partial update:** only the fields in the body change, `metadata` is replaced as a whole, and an empty object returns 400.
-- **Strict input:** unknown fields and server-managed fields (`id`, `created_at`, `updated_at`, `resolved_at`, `classification`) return 400. Text fields are trimmed before validation.
-- **Content type:** `POST` and `PUT` accept `application/json` only; another content type returns 415, and a request without a body returns 400.
-- **`resolved_at`:** set when a ticket is created as or moved to `resolved` or `closed`; kept when a resolved ticket is closed or edited; cleared when the ticket is reopened.
-
-### Bulk import
-
-Send one file of at most 1 MB and 1000 records as `multipart/form-data` in the `file` field:
-
-```bash
-printf '%s\n' \
-  'customer_id,customer_email,customer_name,subject,description,tags,metadata_source' \
-  'CUST-001,jane.doe@example.com,Jane Doe,Cannot log in,The login page rejects my password.,login;urgent,web_form' \
-  > tickets.csv
-curl -i -F 'file=@tickets.csv' localhost:3000/tickets/import
-```
-
-```json
-{ "total": 1, "successful": 1, "failed": 0, "errors": [] }
-```
-
-- **Format:** chosen by the file extension (`.csv`, `.json`, `.xml`); for another extension, by the `Content-Type` of the file (`text/csv`, `application/csv`, `application/json`, `application/xml`, `text/xml`). Otherwise 415.
-- **Encoding:** UTF-8, with or without a byte order mark.
-- **Partial success:** valid records are created even if others fail. Each error has the record number `row` (from 1, without the CSV header), the `field` and a `message`.
-- **Rejected file:** an empty file, a file without tickets or with more than 1000 records (valid or not), invalid syntax, a wrong structure or non-UTF-8 text returns 400 `INVALID_FILE`, and no ticket is created.
-- **Records** follow the rules of `POST /tickets`: unknown and server-managed fields are errors.
-
-**CSV:** the first line names the columns; `tags` are separated by `;`; metadata uses the `metadata_source`, `metadata_browser` and `metadata_device_type` columns. An empty cell means that the field is not sent. Every row needs as many cells as the header, and column names must be unique.
-
-**JSON:** an array of tickets.
-
-**XML:** an empty element means that the field is not sent. All values are read as text. A document with a `<!DOCTYPE` declaration is rejected, which rules out external and expanding entities; this also applies to that text inside a comment or CDATA.
-
-```xml
-<tickets>
-  <ticket>
-    <customer_id>CUST-001</customer_id>
-    <customer_email>jane.doe@example.com</customer_email>
-    <customer_name>Jane Doe</customer_name>
-    <subject>Cannot log in</subject>
-    <description>The login page rejects my password.</description>
-    <tags>
-      <tag>login</tag>
-    </tags>
-    <metadata>
-      <source>web_form</source>
-    </metadata>
-  </ticket>
-</tickets>
-```
-
-### Auto-classification
+- **Filters:** `category`, `priority` and `status`, combined with AND; an unknown or repeated parameter returns 400.
+- **`PUT` is a partial update;** unknown fields and server-managed fields (`id`, `created_at`, `updated_at`, `resolved_at`, `classification`) return 400.
+- **Content type:** `POST` and `PUT` accept `application/json` only (415 otherwise); import takes `multipart/form-data` with the file in the `file` field.
+- **Import limits:** 1 MB and 1000 records; a broken file returns 400 `INVALID_FILE` and creates nothing; valid records in a partly invalid file are created.
+- **`auto_classify`:** add `?auto_classify=true` to `POST /tickets` or `POST /tickets/import`. A `category` or `priority` that is sent is kept; if it differs from the result, the ticket is marked `overridden`.
+- **Override:** a `PUT` that sets `category` or `priority` to a value other than the classifier's marks the classification `overridden`. `POST /tickets/:id/auto-classify` replaces both values, including manual ones, and resets `overridden`.
+- **Log:** each classification and override is kept in memory and printed as one JSON line (ticket id, trigger, category, priority, confidence, keywords, previous values, time).
 
 ```bash
 curl -i -H 'Content-Type: application/json' 'localhost:3000/tickets?auto_classify=true' -d '{
@@ -166,8 +147,9 @@ curl -i -H 'Content-Type: application/json' 'localhost:3000/tickets?auto_classif
   "subject": "Cannot log in",
   "description": "Critical: the login page rejects my password."
 }'
-curl -i -X POST localhost:3000/tickets/<id>/auto-classify
 ```
+
+The `classification` object of the created ticket:
 
 ```json
 {
@@ -176,17 +158,12 @@ curl -i -X POST localhost:3000/tickets/<id>/auto-classify
   "confidence": 0.95,
   "reasoning": "Category account_access: matched \"login\", \"password\" (score 3). Priority urgent: matched \"critical\".",
   "keywords": ["login", "critical", "password"],
-  "classified_at": "2026-11-30T13:00:26.136Z",
+  "classified_at": "2026-12-01T19:41:06.563Z",
   "overridden": false
 }
 ```
 
-- **On create and import:** add `?auto_classify=true` (`true` or `false`; any other value or query parameter returns 400). A `category` or `priority` that is sent is kept; if it differs from the result, the ticket is marked `overridden`.
-- **Endpoint:** replaces `category` and `priority`, including manual values, and resets `overridden`.
-- **Manual override:** a `PUT` that sets `category` or `priority` to a value other than the classifier's marks the classification `overridden`. The `classification` object keeps the classifier's values.
-- **Log:** each classification and override is kept in memory and printed as one JSON line with the ticket id, trigger (`create`, `import`, `endpoint`, `override`), category, priority, confidence, keywords, previous values (for a change) and time.
-
-#### Rules
+### Classification rules
 
 The classifier reads the subject and description, case-insensitively and by whole words; line breaks and repeated spaces count as one space. Variants of a keyword (`crash`, `crashed`; `login`, `log in`) count once, and a fragment of text counts once: the longer phrase wins.
 
@@ -208,19 +185,32 @@ The classifier reads the subject and description, case-insensitively and by whol
 - **Category:** a keyword scores 2 in the subject and 1 in the description. The highest total wins; a tie is broken by the order of the table above. Without keywords the category is `other`.
 - **Priority:** the highest level found wins.
 - **Confidence** (of the category): `min(0.95, top / total × min(1, 0.4 + 0.2 × top))`, rounded to two decimals, where `top` is the winning score and `total` the sum of all scores; 0.2 without keywords.
-
-#### Limitations
-
-- English keywords only; negation ("not critical") is not detected.
-- Wording outside the lists gives `other`: on the 50 CSV sample tickets the classifier agrees with the category in the file for 36.
-- A `PUT` that restores the classifier's values is not logged, and `overridden` stays `true`.
-- The in-memory log has no endpoint and is lost on restart.
+- **Limitations:** English keywords only; negation ("not critical") is not detected; wording outside the lists gives `other` (on the 50 CSV sample tickets the classifier agrees with the category in the file for 36); a `PUT` that restores the classifier's values is not logged, and `overridden` stays `true`; the log has no endpoint and is lost on restart.
 
 ---
 
-## Architecture (draft)
+## Web front-end
 
-### Project structure
+A React single-page app for support agents. All ticket data comes from the API.
+
+| Feature | Where |
+|---|---|
+| List and filters by category, priority and status | Start screen; the filters are kept in the address bar |
+| Create and edit with client-side validation | **New ticket**; **Edit ticket** on a ticket |
+| Details, classification and metadata | Select a ticket |
+| Bulk import of CSV, JSON and XML | **Import**; shows totals and the failed records |
+| Auto-classification | **Auto-classify** on a ticket (category, priority, confidence, reasoning, keywords); a checkbox on create and import |
+| Success and error feedback | A message at the bottom for success; errors next to the field or action, with **Try again** for failed loads |
+
+- **API connection:** Vite proxies `/tickets` to `http://localhost:3000` in `dev` and `preview`, so the browser sees one origin and the API needs no CORS setup. If the API runs on another port, change `client/vite.config.ts`.
+- **Screens:** the URL hash holds the screen (`#/`, `#/new`, `#/import`, `#/tickets/:id`, `#/tickets/:id/edit`), so reload and Back work without a router library.
+- **Validation:** the rules and messages follow the API schema; enum values and length limits come from the shared `src/models/ticket.ts`.
+- **Layout:** two panes from 900 px; below that, the list and the ticket are separate screens.
+- **Client scripts** (from `homework-2/client/`): `npm run dev`, `npm run build`, `npm run preview` (http://localhost:4173), `npm run typecheck`, `npm run lint`, `npx prettier --check .`.
+
+---
+
+## Project Structure
 
 ```
 homework-2/
@@ -228,79 +218,135 @@ homework-2/
 │   ├── app.ts            # createApp(): Express app without listen (used by Supertest)
 │   ├── server.ts         # reads PORT (default 3000) and starts the server
 │   ├── routes/           # HTTP layer: routing and input validation
-│   ├── services/         # business logic (tickets, import, classification)
+│   ├── services/         # tickets, import (importParsers/ for CSV, JSON, XML), classifier, classification log
 │   ├── repositories/     # in-memory storage
 │   ├── models/           # ticket types, enum values and zod schemas
 │   └── errors/           # HttpError, 404 handler, error handler
-├── tests/                # Jest + Supertest suites; tests/helpers/ and tests/fixtures/
+├── tests/                # 8 Jest + Supertest suites; helpers/ and fixtures/ (sample data)
 ├── client/               # React + Vite front-end (own package.json)
-│   └── src/
-│       ├── api.ts        # typed fetch calls and API errors
-│       ├── route.ts      # screen and filters in the URL
-│       ├── ticketForm.ts # form values, validation and request payloads
-│       └── components/   # list, filters, details, forms and messages
-├── demo/                 # runnable demo scripts
-├── docs/                 # memory setup, screenshots
-└── memory/               # Claude Code auto memory
+│   └── src/              # api.ts, route.ts, ticketForm.ts, components/
+├── demo/demo.sh          # runnable demo against a running API
+├── docs/                 # memory setup, screenshots/
+├── memory/               # Claude Code auto memory (MEMORY.md and 7 entries)
+├── ARCHITECTURE.md  API_REFERENCE.md  TESTING_GUIDE.md  HOWTORUN.md
+└── TASKS.md  CLAUDE.md
 ```
 
-Layers: routes → services → repositories. Routes validate input and translate HTTP; services hold the logic; repositories only store data. Errors are thrown as `HttpError` and handled in one place.
+---
 
-### Ticket model
+## Documentation
 
-Fields as in `TASKS.md`, plus a `classification` object (or `null` until the ticket is classified):
+The documents were written by subagents with different models. The model is the alias passed to the subagent that wrote the file; the effort is as given to it.
 
-```ts
-classification: {
-  category, priority,
-  confidence: number,      // 0–1
-  reasoning: string,
-  keywords: string[],
-  classified_at: string,
-  overridden: boolean      // true when a manual category or priority differs from the result
-} | null
-```
+| Document | Audience | Model | Effort |
+|---|---|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Architects | Claude Opus 5.5 | high |
+| [API_REFERENCE.md](API_REFERENCE.md) | API consumers | Claude Sonnet 5.5 | medium |
+| [README.md](README.md) | Developers | Claude Sonnet 5.5 | medium |
+| [TESTING_GUIDE.md](TESTING_GUIDE.md) | QA engineers | Claude Haiku 5.5 | high |
+| [HOWTORUN.md](HOWTORUN.md) | Anyone who runs the project | Claude Haiku 5.5 | medium |
 
-Required on create: `customer_id`, `customer_email`, `customer_name`, `subject`, `description`. Optional with defaults: `category` (`other` or the classifier result), `priority` (`medium` or the classifier result), `status` (`new`), `tags` (`[]`), `assigned_to` (`null`), `metadata` (each field optional, enums validated). The server sets `id`, `created_at`, `updated_at` and `resolved_at`.
+All five were written in one autonomous session by subagents; then the main session ran every command and cURL example and corrected the documents.
 
-### Error format
+---
 
-Every 4xx and 5xx response has the same shape:
+## Memory Plugin (Task 7)
 
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Invalid request body",
-    "details": [{ "field": "customer_email", "message": "Invalid email" }]
-  }
-}
-```
+**What was installed**
 
-| Code | Status | When |
-|---|---|---|
-| `VALIDATION_ERROR` | 400 | Invalid fields (`details` lists them); a missing or unexpected file in an import |
-| `INVALID_JSON` | 400 | Malformed JSON body |
-| `INVALID_FILE` | 400 | Import file cannot be read as tickets |
-| `BAD_REQUEST` | 4xx | Other client errors, such as a broken gzip or multipart body or invalid percent-encoding in the URL |
-| `NOT_FOUND` | 404 | Unknown ticket or route |
-| `PAYLOAD_TOO_LARGE` | 413 | Body or file over the size limit |
-| `UNSUPPORTED_MEDIA_TYPE` | 415 | Unsupported content type, charset, content encoding or file type |
-| `INTERNAL_ERROR` | 500 | Unexpected error; no stack trace in the response, logged to the console |
+- **claude-mem** (`claude-mem@thedotmack`), scope `local`: it works in this repository only.
+- **Claude Code auto memory**, pointed to `homework-2/memory/`: a `MEMORY.md` index and 7 entries (stack, architecture, ticket API, import, classification, front-end, testing).
 
-The bulk import summary is a success response with its own shape: `{ total, successful, failed, errors: [{ row, field, message }] }`.
+**What is stored**
 
-### Decisions
+- Auto memory keeps short, durable facts (decisions, constraints, pitfalls and how to verify), written in English and checked for secrets, personal data and machine-local paths.
+- claude-mem keeps prompts, tool calls, generated observations and session summaries in a local database; it is used to ask about the history of the work.
 
-- **Auto-classification flag:** query parameter `?auto_classify=true`, the same for `POST /tickets` and `POST /tickets/import`; the body stays the plain ticket model.
-- **Classification log:** in-memory journal plus a structured console log.
-- **CSV format:** `tags` separated by `;`; metadata as `metadata_source`, `metadata_browser`, `metadata_device_type` columns.
-- **Sample data:** in `tests/fixtures/`.
-- **Coverage:** measured for the backend only.
-- **Shared model:** the client imports `src/models/ticket.ts` (types, enum values and limits), so they are defined once. That file must stay free of dependencies.
-- **Front-end dependencies:** React and Vite only; no router, form or UI library.
-- **Fifth integration test:** create with `?auto_classify=true` → manual override with `PUT` (`classification.overridden = true`) → `DELETE` → `GET` returns 404.
-- **TypeScript 6.0, not 7:** `ts-jest` and `typescript-eslint` do not support TypeScript 7 yet.
+**Evidence** is in the [Screenshots](#screenshots) section: the memory settings, the entries and their viewer, recall in new sessions with sources, and the claude-mem viewer.
+
+**How to reproduce:** [docs/memory-setup.md](docs/memory-setup.md) has the install commands, the isolation and telemetry checks and the results.
+
+**Committed:** the memory files in `homework-2/memory/` and `docs/memory-setup.md`. **Not committed:** the claude-mem database and index (`~/.claude-mem/`, outside the repository; it can contain file contents and command output) and the local settings.
+
+---
+
+## Screenshots
+
+### AI interaction
+
+![The plan proposed by the AI before the changes](docs/screenshots/ai_plan.png)
+*The prompt that asked Claude Opus 5.5 (high effort, Plan mode) for the HW2 plan.*
+
+![A correction of the AI's proposal](docs/screenshots/ai_correction.png)
+*The plan for step 2 and my correction of it: README.md was already the HW2 skeleton, not the HW1 template.*
+
+### Application
+
+![The ticket list and a ticket](docs/screenshots/ui.png)
+*The web front-end: list, filters and ticket details.*
+
+![The front-end at phone width](docs/screenshots/ui_mobile.png)
+*The same front-end at phone width.*
+
+![Import errors in the UI](docs/screenshots/ui_import_errors.png)
+*Bulk import with failed records and their errors.*
+
+### Memory
+
+![Built-in memory settings](docs/screenshots/memory_builtin.png)
+*The auto memory files in `homework-2/memory/`: the `MEMORY.md` index and the first entry, `hw2-stack-rationale.md`.*
+
+![Active memory](docs/screenshots/memory_active.png)
+*`claude plugin list`: `claude-mem@thedotmack` with `Scope: local`, status enabled.*
+
+![claude-mem enabled](docs/screenshots/memory_enabled.png)
+*The `/memory` dialog: auto-memory is on and lists `MEMORY.md` and `hw2-stack-rationale.md`.*
+
+![Memory entries](docs/screenshots/memory_entries.png)
+*The entries in `homework-2/memory/`.*
+
+![Memory entries in the viewer](docs/screenshots/memory_entries_viewer.png)
+*The entries in the memory viewer.*
+
+![Recall from memory](docs/screenshots/memory_recall.png)
+*A new session recalls project facts.*
+
+![Recall from built-in memory](docs/screenshots/memory_recall_builtin.png)
+*A recalled fact that comes from the auto memory files.*
+
+![Recall with sources](docs/screenshots/memory_recall_sources.png)
+*A new session answers about the stack, endpoints and import history with a source (auto memory or claude-mem) for each fact.*
+
+![claude-mem viewer](docs/screenshots/claude_mem_viewer.png)
+*The claude-mem viewer with the memories recorded for this repository.*
+
+`test_coverage.png` and `app_running.png` are not in the folder yet. The real coverage output is in the [Tests](#tests) section above, and the running application is shown in the Application screenshots.
+
+---
+
+## Challenges and Solutions
+
+- **Express 5 `listen` error:** the error (for example `EADDRINUSE`) is passed to the callback, and the server still printed "listening". The callback now throws the error; a test starts the server on a busy port and checks the exit code.
+- **zod 4 defaults broke the partial `PUT`:** `.default()` was applied to optional fields, so an update could reset `status`, `priority`, `category` or `tags`. The update schema is not derived from the create schema, and tests cover it.
+- **`fast-xml-validator` `ValidationError` is not exported:** the types declare it, but `instanceof` threw and broken XML returned 500. The error is recognised without `instanceof`.
+- **`TextDecoder` error and `instanceof` under Jest:** `instanceof TypeError` did not match, so a file that was not UTF-8 returned 500; replaced with an `isUtf8` check.
+- **Whitespace in multi-word keywords:** `production\ndown` was not found. The text is normalised (whitespace collapsed) before matching, with a test.
+- **1000-record limit:** a 900 KB JSON file with 300,000 empty records produced a response of about 150 MB; import is now limited to 1000 records.
+- **React 17 types from outside the repository:** the type check of the shared model picked them up; fixed in `client/tsconfig.json` and checked in an isolated copy of the client.
+- **Client error hidden by an empty server error:** after a field was edited, an empty server-error entry hid its client-side error. A browser check found it.
+- **`python3` exit code 137:** edit scripts in Python changed nothing and printed nothing, three times. The type check, `git status` and a low test count revealed it; the edits were applied with Node.
+- **TypeScript 7:** `ts-jest` and `typescript-eslint` do not support it, so TypeScript is pinned to 6.0.
+
+---
+
+## Known Limitations and Not Verified
+
+- **Not checked:** Safari on desktop and iOS, a real touch device and a screen reader. The front-end was checked in headless Google Chrome only; add "check in Safari" to the QA list.
+- Storage is in memory: all tickets and the classification log are lost on restart.
+- There is no authentication.
+- There is no pagination: `GET /tickets` returns all tickets.
+- The UI has no delete button (the API has `DELETE /tickets/:id`).
+- Classification keywords are English only.
 
 ---
 
@@ -448,3 +494,15 @@ The bulk import summary is a success response with its own shape: `{ total, succ
 - **Performance tests:** five benchmarks with my own limits, about 5 to 15 times the measured time, so that a slow machine does not fail them. Each prints its measured time (`[benchmark] ...`); the documents quote only these measured values.
 - **What AI got wrong / what it corrected:** the first draft of the table loops lost `as const`, so `noUncheckedIndexedAccess` reported `string | undefined` (fixed in six places); `--verbose` shows no per-test lines in this environment unless `--reporters default` is added.
 - **Verification:** `npm run typecheck`, `npm run lint` and `prettier --check` are clean; `npm test -- --verbose`: 8 suites, 56 tests (11 + 9 + 6 + 5 + 5 + 10 + 5 + 5); `npm run test:coverage`: statements 98.34%, branches 93.61%, functions 100%, lines 99.48%. The test for the busy port fails without the fix of the previous entry.
+
+### Step 9 — Documentation and demo (autonomous session)
+
+- **Model / effort / mode:** the main session (Claude Sonnet 5.5, autonomous mode) wrote `demo/demo.sh` and gave each document to a separate subagent with the model and effort from the table in the Documentation section: `ARCHITECTURE.md` — opus, high; `API_REFERENCE.md` — sonnet, medium; `README.md` — sonnet, medium; `TESTING_GUIDE.md` — haiku, high; `HOWTORUN.md` — haiku, medium. The five subagents ran in parallel, each on its own API port, so none of them used port 3000.
+- **Prompt (main session to each subagent):** the file to write, the audience from `TASKS.md`, the files to read first, the required content, the only benchmark numbers allowed (measured in step 7), "run every command you document", "no placeholders", and the files they must not touch. For `README.md`: keep the AI Workflow Log byte-for-byte.
+- **What the subagents got wrong or found:**
+  - The README subagent wrote the screenshot captions without opening the images. I opened them and corrected six captions (for example, `memory_enabled.png` is the `/memory` dialog, not the plugin list).
+  - The README draft said that `POST` and `PUT` accept JSON only (import takes multipart) and did not list 413 for them; the table is corrected.
+  - The email error message in the draft was "Invalid email"; the API returns "Invalid email address" (`API_REFERENCE.md` has the real text).
+  - The test title in `test_integration` said 60 concurrent requests; the test sends 90 (30 ids × 3). Fixed in the title.
+  - The architecture subagent noticed that Express sends `X-Powered-By` and that `listen` binds all interfaces; both are in the security section and are left for the review step.
+- **Verification by the main session:** all 34 cURL commands of `API_REFERENCE.md` and the cURL blocks of the other documents ran against a live API (no connection or shell errors; statuses as documented); `demo/demo.sh` ran to the end (create → import 50/50 → classify → filter); the Mermaid diagrams (6 in total) were checked by reading only, because there is no Mermaid renderer here, so **the GitHub preview has not been checked**. The guide commands for the UI were not repeated by me.
