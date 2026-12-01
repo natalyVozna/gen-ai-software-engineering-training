@@ -18,7 +18,11 @@ A customer support ticket system: multi-format ticket import, automatic classifi
 
 ## Getting Started (draft)
 
-Requires Node.js `^20.19.0 || ^22.13.0 || >=24`. Run all commands from `homework-2/`.
+Requires Node.js `^20.19.0 || ^22.13.0 || >=24`. The API and the front-end are two npm packages; run each in its own terminal.
+
+### API
+
+Run from `homework-2/`:
 
 ```bash
 npm install
@@ -34,6 +38,45 @@ curl -i localhost:3000/health
 | `npm run test:coverage` | Run tests with coverage (fails below 85%) |
 | `npm run typecheck` | Type-check `src/` and `tests/` |
 | `npm run lint` / `npm run format` | ESLint / Prettier |
+
+### Web front-end
+
+Start the API first, then run from `homework-2/client/`:
+
+```bash
+npm install
+npm run dev            # UI on http://localhost:5173
+```
+
+| Script | Purpose |
+|---|---|
+| `npm run dev` | Start the Vite dev server (port 5173, or the next free port) |
+| `npm run build` / `npm run preview` | Type-check and build to `dist/`; serve the build on http://localhost:4173 |
+| `npm run typecheck` | Type-check the client |
+| `npm run lint` / `npm run format` | ESLint / Prettier |
+| `npx prettier --check .` | Check formatting without changing files |
+
+---
+
+## Web front-end
+
+A React single-page app for support agents. All ticket data comes from the API.
+
+| Feature | Where |
+|---|---|
+| List and filters by category, priority and status | Start screen; the filters are kept in the address bar |
+| Create and edit with client-side validation | **New ticket**; **Edit ticket** on a ticket |
+| Details, classification and metadata | Select a ticket |
+| Bulk import of CSV, JSON and XML | **Import**; shows totals and the failed records |
+| Auto-classification | **Auto-classify** on a ticket (category, priority, confidence, reasoning, keywords); a checkbox on create and import |
+| Success and error feedback | A message at the bottom for success; errors next to the field or action, with **Try again** for failed loads |
+
+- **API connection:** Vite proxies `/tickets` to `http://localhost:3000` in `dev` and `preview`, so the browser sees one origin and the API needs no CORS setup. If the API runs on another port, change `client/vite.config.ts`. A deployment without Vite needs its own reverse proxy.
+- **Screens:** the URL hash holds the screen (`#/`, `#/new`, `#/import`, `#/tickets/:id`, `#/tickets/:id/edit`), so reload and Back work without a router library.
+- **Validation:** the rules and messages follow the API schema; enum values and length limits come from the shared `src/models/ticket.ts`. Errors returned by the API are shown next to the matching field.
+- **Editing:** only the changed fields are sent. Leaving a changed form through a link, a reload or a closed tab asks for confirmation.
+- **Layout:** two panes from 900 px; below that, the list and the ticket are separate screens. The colored edge of a row shows its priority, which is also written as text.
+- **Limitations:** no delete button and no pagination; browser Back does not ask about unsaved changes; no dark theme. Safari (desktop and iOS) has not been checked yet.
 
 ---
 
@@ -191,6 +234,11 @@ homework-2/
 │   └── errors/           # HttpError, 404 handler, error handler
 ├── tests/                # Jest + Supertest suites; tests/helpers/ and tests/fixtures/
 ├── client/               # React + Vite front-end (own package.json)
+│   └── src/
+│       ├── api.ts        # typed fetch calls and API errors
+│       ├── route.ts      # screen and filters in the URL
+│       ├── ticketForm.ts # form values, validation and request payloads
+│       └── components/   # list, filters, details, forms and messages
 ├── demo/                 # runnable demo scripts
 ├── docs/                 # memory setup, screenshots
 └── memory/               # Claude Code auto memory
@@ -249,6 +297,8 @@ The bulk import summary is a success response with its own shape: `{ total, succ
 - **CSV format:** `tags` separated by `;`; metadata as `metadata_source`, `metadata_browser`, `metadata_device_type` columns.
 - **Sample data:** in `tests/fixtures/`.
 - **Coverage:** measured for the backend only.
+- **Shared model:** the client imports `src/models/ticket.ts` (types, enum values and limits), so they are defined once. That file must stay free of dependencies.
+- **Front-end dependencies:** React and Vite only; no router, form or UI library.
 - **Fifth integration test:** create with `?auto_classify=true` → manual override with `PUT` (`classification.overridden = true`) → `DELETE` → `GET` returns 404.
 - **TypeScript 6.0, not 7:** `ts-jest` and `typescript-eslint` do not support TypeScript 7 yet.
 
@@ -362,3 +412,20 @@ The bulk import summary is a success response with its own shape: `{ total, succ
     - `npm run typecheck`, `npm run lint`, `prettier --check` and `npm run build` are clean.
     - `npm run test:coverage`: 137 tests pass. Coverage: statements 98.33%, branches 93.61%, functions 100%, lines 99.47%.
     - curl against the built server: an example for each category and priority, two keyword conflicts, a text without keywords (`other` / `medium`), create without the flag, the endpoint, a `PUT` override, re-classification, an explicit value, 400 and 404. Import with the flag classified 50, 20 and 30 sample tickets; on the CSV file the classifier agrees with the category in the file for 36 of 50.
+
+### Step 8 — Web front-end
+
+- **Model / effort / mode:** Claude Sonnet 5.5; autonomous mode: I allowed the AI in advance to install the listed packages, write the code, verify it and commit. I did not approve the edits or the decisions one by one.
+- **Prompt:** (translated from Ukrainian) "Work autonomously. Step 8: a front-end in homework-2/client/ (React + Vite + TypeScript, Vite proxy to the API), all UI requirements of Task 5, client-side validation, responsive." The prompt also listed the allowed packages and the checks, including all 6 UI requirements with real data in a browser at widths including 375 px.
+- **AI proposal and decisions (made by the AI, not yet reviewed by me):** a two-pane layout with the priority shown on the edge of each row; screens in the URL hash instead of a router; the model shared with the API; only changed fields sent by `PUT`; a confirmation before auto-classify replaces a manual override; no delete button, because Task 5 does not ask for it. It used the `frontend-design` skill for the design and `web-design-guidelines` for a review.
+- **What AI got wrong / what it corrected:**
+  - After a field was edited, an empty server-error entry hid its client-side error, so an invalid value was not marked. A browser check found it.
+  - At 375 px the import error table broke words in the middle and the header buttons wrapped. Found by looking at screenshots.
+  - The type check of the shared model picked up React 17 types from a folder outside the repository. Fixed in `client/tsconfig.json` and checked in an isolated copy of the client.
+  - Some first failures came from the temporary check script, which selected a filter instead of the form field with the same name.
+- **Review (`web-design-guidelines`):** fixed: long text in list rows, hover states, tap highlight, space for the bottom message, `autocomplete` and `name` attributes, `Intl` percentages, non-breaking space in "1 MB", `translate="no"` on identifiers, a next step in one error message. Kept on purpose: sentence case instead of Title Case; `theme-color` matches the header, not the page; no `overscroll-behavior: none` on the page, to keep swipe navigation; no outline on the headings that receive focus from code.
+- **Verification:**
+  - `client/`: `npm run typecheck`, `npm run lint`, `npm run build` and `prettier --check` are clean.
+  - Backend after moving the limits into the shared model: `typecheck`, `lint`, `build` and `prettier --check` are clean; `npm run test:coverage`: 137 tests pass, statements 98.34%, branches 93.61%, functions 100%, lines 99.48%.
+  - Headless Google Chrome 158, driven by a temporary script over the DevTools Protocol (not committed), with the sample files: 64 checks of the six UI requirements, 38 checks of layout at 375 px (also 320 and 900 px), keyboard use and server field errors, 11 checks with the API stopped or slow, 2 checks of the production build and 4 of the unsaved-changes warning. All passed on the final run.
+  - **Not checked:** Safari on desktop and iOS, a real touch device and a screen reader.

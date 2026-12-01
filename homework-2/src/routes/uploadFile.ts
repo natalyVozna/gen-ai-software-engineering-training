@@ -1,13 +1,13 @@
 import type { RequestHandler } from 'express';
 import multer, { MulterError } from 'multer';
 import { HttpError } from '../errors/httpError';
+import { IMPORT_MAX_BYTES } from '../models/ticket';
 
 export const FILE_FIELD = 'file';
-const MAX_FILE_BYTES = 1024 * 1024;
 
 const readSingleFile = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_BYTES, files: 1, fields: 0 },
+  limits: { fileSize: IMPORT_MAX_BYTES, files: 1, fields: 0 },
 }).single(FILE_FIELD);
 
 // multer and busboy raise errors without an HTTP status.

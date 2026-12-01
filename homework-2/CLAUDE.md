@@ -19,6 +19,11 @@ Run from `homework-2/`:
 - `npm test` / `npm run test:coverage`: run Jest; coverage fails below 85%
 - `npm run typecheck`, `npm run lint`, `npm run format`: tsc, ESLint, Prettier
 
+Run from `homework-2/client/` (separate package; start the API first):
+
+- `npm install`, then `npm run dev`: UI on port 5173, `/tickets` proxied to port 3000
+- `npm run typecheck`, `npm run lint`, `npm run build`, `npx prettier --check .`
+
 ## Project structure
 
 - `src/app.ts`: `createApp()` without `listen`, used by Supertest; `src/server.ts` starts the server
@@ -26,7 +31,7 @@ Run from `homework-2/`:
 - `src/models/ticket.ts`: ticket types and enum values
 - `src/errors/`: `HttpError`, the 404 handler and the error handler; every error response is `{ "error": { "code", "message", "details?" } }`
 - `tests/`: `test_<name>.test.ts`; sample files in `tests/fixtures/`
-- `client/`: React front-end with its own `package.json`
+- `client/`: React front-end with its own `package.json`; it imports `src/models/ticket.ts`, which must stay free of dependencies
 
 ## Language
 

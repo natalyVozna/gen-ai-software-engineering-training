@@ -1,3 +1,9 @@
+// The client imports this module too, so the limits are defined once.
+export const SUBJECT_MAX_LENGTH = 200;
+export const DESCRIPTION_MIN_LENGTH = 10;
+export const DESCRIPTION_MAX_LENGTH = 2000;
+export const IMPORT_MAX_BYTES = 1024 * 1024;
+
 export const CATEGORIES = [
   'account_access',
   'technical_issue',

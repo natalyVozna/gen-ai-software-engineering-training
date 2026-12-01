@@ -3,3 +3,4 @@
 - [HW2 ticket API](hw2-ticket-api.md) — model constraints, endpoint map, update and validation rules
 - [HW2 import](hw2-import.md) — CSV/JSON/XML formats, import responses, first problems and fixes
 - [HW2 classification](hw2-classification.md) — keyword rules, conflicts, confidence formula, override and log
+- [HW2 front-end](hw2-frontend.md) — ports, proxy (no CORS), client structure, pitfalls and how to verify

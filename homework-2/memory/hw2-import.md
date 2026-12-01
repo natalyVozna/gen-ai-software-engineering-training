@@ -22,4 +22,4 @@ metadata:
 - `fast-xml-parser`: numeric references need `htmlEntities: true`; `trimValues` trims around CDATA, so it is off.
 - Scripted edits with `python3` exit 137 without output here → edit files with the editor tools and check the diff.
 
-**How to apply:** code is in `src/services/importService.ts` and `src/services/importParsers/`; the file size limit is in `src/routes/uploadFile.ts`, the record limit in `importService.ts`. Sample data and invalid files are in `tests/fixtures/`; import accepts `?auto_classify=true`. Related: [[hw2-ticket-api]], [[hw2-architecture]], [[hw2-classification]].
+**How to apply:** code is in `src/services/importService.ts` and `src/services/importParsers/`; the file size limit is `IMPORT_MAX_BYTES` in `src/models/ticket.ts`, the record limit in `importService.ts`. Sample data and invalid files are in `tests/fixtures/`; import accepts `?auto_classify=true`. Related: [[hw2-ticket-api]], [[hw2-architecture]], [[hw2-classification]].

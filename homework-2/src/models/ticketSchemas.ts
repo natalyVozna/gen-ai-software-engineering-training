@@ -1,10 +1,13 @@
 import { z } from 'zod';
 import {
   CATEGORIES,
+  DESCRIPTION_MAX_LENGTH,
+  DESCRIPTION_MIN_LENGTH,
   DEVICE_TYPES,
   PRIORITIES,
   SOURCES,
   STATUSES,
+  SUBJECT_MAX_LENGTH,
 } from './ticket';
 
 const requiredText = z.string().trim().min(1);
@@ -21,8 +24,12 @@ const ticketFields = {
   customer_id: requiredText,
   customer_email: z.string().trim().pipe(z.email()),
   customer_name: requiredText,
-  subject: requiredText.max(200),
-  description: z.string().trim().min(10).max(2000),
+  subject: requiredText.max(SUBJECT_MAX_LENGTH),
+  description: z
+    .string()
+    .trim()
+    .min(DESCRIPTION_MIN_LENGTH)
+    .max(DESCRIPTION_MAX_LENGTH),
   category: z.enum(CATEGORIES),
   priority: z.enum(PRIORITIES),
   status: z.enum(STATUSES),
