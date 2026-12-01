@@ -29,3 +29,5 @@ HW2 backend is an npm package in `homework-2/`.
 **How to apply:** add new code into these layers, and throw `HttpError` instead of writing ad-hoc error JSON. TypeScript stays on 6.0 because ts-jest and typescript-eslint do not support 7. Related: [[hw2-stack-rationale]].
 
 **Port already in use:** Express 5 passes the `listen` error to the callback. `src/server.ts` throws it, so the process exits with a non-zero code and never prints "listening". `tests/test_ticket_api.test.ts` covers this with a child process on a busy port.
+
+**After the review (step 10):** the API binds to `127.0.0.1` (`HOST` overrides it) and does not send `X-Powered-By`. CSV import rejects more than 50 columns, trims header names and checks duplicates with a `Set` (the old `indexOf` check was quadratic). Known and left: `overridden` never resets to false after a `PUT`, DOCTYPE inside CDATA is rejected, JSON/XML error reports are not capped.

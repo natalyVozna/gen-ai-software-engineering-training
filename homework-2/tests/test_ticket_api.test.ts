@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import express from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app';
@@ -8,6 +9,20 @@ import { errorHandler } from '../src/errors/errorHandler';
 import { ticketPayload } from './helpers/ticketPayload';
 
 const unknownId = '00000000-0000-0000-0000-000000000000';
+
+function startServer(env: Record<string, string>) {
+  const child = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], {
+    env: { ...process.env, ...env },
+  });
+  let output = '';
+  child.stdout.on('data', (chunk) => (output += chunk));
+  child.stderr.on('data', (chunk) => (output += chunk));
+  return {
+    output: () => output,
+    stop: () => child.kill(),
+    exited: new Promise<number | null>((resolve) => child.on('close', resolve)),
+  };
+}
 
 function appThatThrows(error: Error) {
   const failingApp = express();
@@ -39,6 +54,7 @@ describe('Ticket API', () => {
 
     expect(health.status).toBe(200);
     expect(health.body).toEqual({ status: 'ok' });
+    expect(health.headers).not.toHaveProperty('x-powered-by');
     expect(unknown.status).toBe(404);
     expect(unknown.body).toEqual({
       error: { code: 'NOT_FOUND', message: 'Route GET /nope not found' },
@@ -110,29 +126,41 @@ describe('Ticket API', () => {
     consoleError.mockRestore();
   });
 
-  it('exits with an error instead of reporting success when the port is busy', async () => {
+  it('exits with an error when the port is busy and otherwise listens on the loopback interface only', async () => {
     const blocker = createServer();
-    await new Promise<void>((resolve) => blocker.listen(0, resolve));
+    await new Promise<void>((resolve) =>
+      blocker.listen(0, '127.0.0.1', resolve),
+    );
     const { port } = blocker.address() as AddressInfo;
 
-    const child = spawn(
-      process.execPath,
-      ['--import', 'tsx', 'src/server.ts'],
-      {
-        env: { ...process.env, PORT: String(port) },
-      },
-    );
-    let output = '';
-    child.stdout.on('data', (chunk) => (output += chunk));
-    child.stderr.on('data', (chunk) => (output += chunk));
-    const exitCode = await new Promise<number | null>((resolve) =>
-      child.on('close', resolve),
-    );
+    const busy = startServer({ PORT: String(port) });
+    const exitCode = await busy.exited;
     await new Promise((resolve) => blocker.close(resolve));
 
     expect(exitCode).not.toBe(0);
-    expect(output).toContain('EADDRINUSE');
-    expect(output).not.toContain('listening');
+    expect(busy.output()).toContain('EADDRINUSE');
+    expect(busy.output()).not.toContain('listening');
+
+    const running = startServer({ PORT: String(port) });
+    while (!running.output().includes('listening')) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const health = await fetch(`http://127.0.0.1:${port}/health`);
+    const external = Object.values(networkInterfaces())
+      .flat()
+      .find((address) => address?.family === 'IPv4' && !address.internal);
+    const viaExternal = external
+      ? await fetch(`http://${external.address}:${port}/health`).then(
+          () => 'reachable',
+          () => 'refused',
+        )
+      : 'refused';
+    running.stop();
+    await running.exited;
+
+    expect(running.output()).toContain(`http://127.0.0.1:${port}`);
+    expect(health.status).toBe(200);
+    expect(viaExternal).toBe('refused');
   });
 
   it('POST /tickets creates a ticket that GET /tickets/:id returns and reports every invalid field', async () => {

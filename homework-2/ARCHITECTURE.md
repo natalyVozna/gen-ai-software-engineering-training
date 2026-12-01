@@ -277,7 +277,7 @@ The full keyword tables are in [README.md](README.md) (Auto-classification secti
 Verified in code and against a running API:
 
 - **XML entities:** `parseXml` rejects any text matching `<!DOCTYPE` (case-insensitive) with 400 `INVALID_FILE` before parsing, which rules out external entities and entity expansion. The check scans the whole text, so it also fires inside comments or CDATA.
-- **Size limits:** import file at most 1 MB (`IMPORT_MAX_BYTES`, multer `fileSize`, 413), one file and zero other fields per request; at most 1000 records per file (400 `INVALID_FILE`), which also bounds the size of the error report; JSON bodies at most 100 KB (body-parser default, 413).
+- **Size limits:** import file at most 1 MB (`IMPORT_MAX_BYTES`, multer `fileSize`, 413), one file and zero other fields per request; at most 1000 records per file and, for CSV, at most 50 columns (400 `INVALID_FILE`); a CSV header is trimmed and checked for duplicates with a set, so a header of 200,000 columns cannot block the event loop; JSON bodies at most 100 KB (body-parser default, 413).
 - **Strict input:** `z.strictObject` for create, update, filters, query flag and metadata. Unknown fields and server-managed fields (`id`, timestamps, `classification`) return 400. Unknown or repeated query parameters return 400. Text fields are trimmed before length checks; email is validated with `z.email()`; enums are closed lists.
 - **Content-type checks:** `POST /tickets` and `PUT /tickets/:id` require `application/json`; `POST /tickets/import` requires `multipart/form-data`; otherwise 415. Unsupported charset or content encoding is 415 from body-parser.
 - **Encoding:** import files must pass `isUtf8`; otherwise 400 `INVALID_FILE`.
@@ -290,8 +290,8 @@ Not covered (acceptable for a local homework service, required for production):
 
 - No authentication or authorisation; any caller can read, change and delete all tickets.
 - No rate limiting and no request timeouts beyond Node defaults.
-- `listen(port)` without a host binds all interfaces; run it on a trusted machine.
-- No security headers (Express still sends `X-Powered-By`).
+- The API binds to `127.0.0.1` by default (`HOST` overrides it), so it is not reachable from the network unless that is requested; there is no authentication behind `HOST=0.0.0.0`.
+- No security headers; the `X-Powered-By` header is disabled.
 - `multipart/form-data` is a CORS "simple" request, so a page on another origin can submit an import (it cannot read the response). Without auth this adds nothing beyond direct access, but a cookie-based auth scheme would need CSRF protection.
 
 ## 10. Performance considerations
@@ -332,7 +332,7 @@ Design notes:
 |---|---|
 | Storage | Replace `TicketRepository` with a database-backed implementation (same interface); store the classification log in a table; add indexes on `category`, `priority`, `status` |
 | Auth | Authentication (for example OIDC or session tokens) and per-role authorisation; CSRF protection if cookies are used |
-| Abuse protection | Rate limiting per client, request timeouts, security headers, disable `X-Powered-By` |
+| Abuse protection | Rate limiting per client, request timeouts, security headers |
 | Listing | Cursor or offset pagination with a maximum page size, sorting, filtered queries in the database |
 | Large imports | Accept the file, store it, process it in a background queue with progress and a result endpoint; stream parsing instead of loading the whole file |
 | Classification | Versioned rule sets, multilingual keywords, an evaluation set to track accuracy; optionally an ML or LLM classifier behind the same `classify` interface |

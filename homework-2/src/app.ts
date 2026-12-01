@@ -9,6 +9,7 @@ import { TicketService } from './services/ticketService';
 
 export function createApp() {
   const app = express();
+  app.disable('x-powered-by');
   const ticketService = new TicketService(
     new TicketRepository(),
     new ClassificationLog(),

@@ -49,6 +49,7 @@ This project needs **no `.env` file** and no secrets. The only environment varia
 | Variable | Used by | Default | Purpose |
 |---|---|---|---|
 | `PORT` | API (`src/server.ts`) | `3000` | Port the API listens on |
+| `HOST` | API (`src/server.ts`) | `127.0.0.1` | Address the API binds to; set `HOST=0.0.0.0` only on a trusted network (the API has no authentication) |
 
 The UI reads no environment variables. The API address is fixed in `client/vite.config.ts`, which proxies `/tickets` to `http://localhost:3000`. Because of this, the API must run on port 3000 whenever you use the UI.
 
@@ -69,7 +70,7 @@ npm run dev
 `npm run dev` runs `tsx watch src/server.ts`, so the API restarts when you change a file. Expected output:
 
 ```
-Ticket API listening on http://localhost:3000
+Ticket API listening on http://127.0.0.1:3000
 ```
 
 To run the compiled build instead:

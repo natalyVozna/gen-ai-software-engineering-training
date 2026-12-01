@@ -38,6 +38,12 @@ describe('CSV import', () => {
       },
       assigned_to: 'agent-1',
     });
+    const padded = await importFile(
+      createApp(),
+      csv(validRow).replace(header, header.split(',').join(' , ')),
+      'tickets.csv',
+    );
+    expect(padded.body).toMatchObject({ total: 1, successful: 1, errors: [] });
     expect(second).toMatchObject({
       category: 'other',
       priority: 'medium',
@@ -123,6 +129,14 @@ describe('CSV import', () => {
     );
     await expectInvalidFile(csv(`${validRow},extra`), /Record Length/);
     await expectInvalidFile('subject,subject\na,b\n', /duplicate column/);
+    await expectInvalidFile('subject, subject\na,b\n', /duplicate column/);
+
+    const tooManyColumns = Array.from({ length: 51 }, (_, i) => `c${i}`);
+    await expectInvalidFile(tooManyColumns.join(',') + '\n', /more than 50/);
+    const hugeHeader = Array.from({ length: 60_000 }, (_, i) => i.toString(36));
+    const started = Date.now();
+    await expectInvalidFile(hugeHeader.join(',') + '\n', /more than 50/);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 
   it('returns 400 for an empty file, a header without rows and text that is not UTF-8', async () => {

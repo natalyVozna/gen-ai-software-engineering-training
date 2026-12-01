@@ -362,7 +362,7 @@ curl -s -F 'file=@tests/fixtures/invalid_fields.csv' http://localhost:3000/ticke
 }
 ```
 
-**Rejected file**: the whole file is refused with `400 INVALID_FILE` and no ticket is created. This happens for an empty file, a file with no tickets (for example `[]`), more than 1000 records (valid or not), invalid syntax, a wrong structure, a `<!DOCTYPE` declaration in XML, or text that is not UTF-8.
+**Rejected file**: the whole file is refused with `400 INVALID_FILE` and no ticket is created. This happens for an empty file, a file with no tickets (for example `[]`), more than 1000 records (valid or not), a CSV with more than 50 columns, invalid syntax, a wrong structure, a `<!DOCTYPE` declaration in XML, or text that is not UTF-8.
 
 ```bash
 curl -i -F 'file=@tests/fixtures/invalid_syntax.json' http://localhost:3000/tickets/import
@@ -386,7 +386,7 @@ Other `INVALID_FILE` messages seen with the fixtures and test files:
 | `tests/fixtures/invalid_syntax.csv` | `CSV is not valid: Invalid Closing Quote: got "T" at line 3 instead of delimiter, record delimiter, trimable character (if activated) or comment` |
 | `tests/fixtures/invalid_syntax.xml` | `XML is not well-formed: Expected closing tag 'tags' (opened in line 9, col 5) instead of closing tag 'ticket'. (line 11, column 3)` |
 | 1001 records | `File must not contain more than 1000 tickets` |
-| XML starting with `<!DOCTYPE` | `XML with a DOCTYPE declaration is not allowed` |
+| XML that contains `<!DOCTYPE` anywhere (also inside a comment or CDATA) | `XML with a DOCTYPE declaration is not allowed` |
 
 **Other errors**
 
@@ -826,7 +826,7 @@ An array of ticket objects with the same fields as the request body of `POST /ti
 
 ### XML
 
-A root element (for example `<tickets>`) with one `<ticket>` per record. Fields are child elements; `<tags>` contains one `<tag>` per tag, and `<metadata>` contains `<source>`, `<browser>` and `<device_type>`. An empty element means the field is not sent. All values are read as text. A document with a `<!DOCTYPE` declaration is rejected.
+A `<tickets>` root element (any other root is rejected) with one `<ticket>` per record. Fields are child elements; `<tags>` contains one `<tag>` per tag, and `<metadata>` contains `<source>`, `<browser>` and `<device_type>`. An empty element means the field is not sent. All values are read as text. A document with a `<!DOCTYPE` declaration is rejected.
 
 ```xml
 <tickets>

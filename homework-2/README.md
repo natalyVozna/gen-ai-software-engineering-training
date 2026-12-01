@@ -110,7 +110,7 @@ Result of the final run: **8 suites, 56 tests, all passing**.
 | `tests/test_integration.test.ts` | 5 |
 | `tests/test_performance.test.ts` | 5 |
 
-Coverage (backend only, threshold 85%): statements 98.34%, branches 93.61%, functions 100%, lines 99.48%. The client has no automated tests; it was checked in a browser (see the AI Workflow Log). More in [TESTING_GUIDE.md](TESTING_GUIDE.md).
+Coverage (backend only, threshold 85%): statements 98.37%, branches 93.68%, functions 100%, lines 99.49%. The client has no automated tests; it was checked in a browser (see the AI Workflow Log). More in [TESTING_GUIDE.md](TESTING_GUIDE.md).
 
 **Sample data** is in `tests/fixtures/`: `sample_tickets.csv` (50 tickets), `sample_tickets.json` (20), `sample_tickets.xml` (30), and for each format `invalid_syntax.*`, `invalid_fields.*` and `empty.*` for the error cases.
 
@@ -134,7 +134,7 @@ All fields, request and response examples, and the error codes are in [API_REFER
 - **Filters:** `category`, `priority` and `status`, combined with AND; an unknown or repeated parameter returns 400.
 - **`PUT` is a partial update;** unknown fields and server-managed fields (`id`, `created_at`, `updated_at`, `resolved_at`, `classification`) return 400.
 - **Content type:** `POST` and `PUT` accept `application/json` only (415 otherwise); import takes `multipart/form-data` with the file in the `file` field.
-- **Import limits:** 1 MB and 1000 records; a broken file returns 400 `INVALID_FILE` and creates nothing; valid records in a partly invalid file are created.
+- **Import limits:** 1 MB, 1000 records and, for CSV, 50 columns; CSV column names are trimmed; a broken file returns 400 `INVALID_FILE` and creates nothing; valid records in a partly invalid file are created.
 - **`auto_classify`:** add `?auto_classify=true` to `POST /tickets` or `POST /tickets/import`. A `category` or `priority` that is sent is kept; if it differs from the result, the ticket is marked `overridden`.
 - **Override:** a `PUT` that sets `category` or `priority` to a value other than the classifier's marks the classification `overridden`. `POST /tickets/:id/auto-classify` replaces both values, including manual ones, and resets `overridden`.
 - **Log:** each classification and override is kept in memory and printed as one JSON line (ticket id, trigger, category, priority, confidence, keywords, previous values, time).
@@ -506,3 +506,23 @@ All five were written in one autonomous session by subagents; then the main sess
   - The test title in `test_integration` said 60 concurrent requests; the test sends 90 (30 ids × 3). Fixed in the title.
   - The architecture subagent noticed that Express sends `X-Powered-By` and that `listen` binds all interfaces; both are in the security section and are left for the review step.
 - **Verification by the main session:** all 34 cURL commands of `API_REFERENCE.md` and the cURL blocks of the other documents ran against a live API (no connection or shell errors; statuses as documented); `demo/demo.sh` ran to the end (create → import 50/50 → classify → filter); the Mermaid diagrams (6 in total) were checked by reading only, because there is no Mermaid renderer here, so **the GitHub preview has not been checked**. The guide commands for the UI were not repeated by me.
+
+### Step 10 — Review: code and security (autonomous session)
+
+- **Model / effort / mode:** two independent read-only subagents, both `opus` with high effort, in separate contexts: one code review (`code-review` skill) and one security review (`security-review` skill, applied by hand because the skill's own subagents were not used). The main session (Claude Sonnet 5.5) checked each finding itself before any change.
+- **Prompt:** review the diff of `homework-2-submission` against `main`; for each finding give the file and line, a concrete failure scenario, confidence and a reproduction that was actually run; do not edit files; use a separate API port.
+- **Fixed (confirmed, each with a check inside an existing `it()`; the test counts are unchanged):**
+  - **CSV header check was quadratic** (`header.indexOf` for each column): a 60,000-column header blocked the event loop for 3.1 s (the reviewer measured 35 s for 200,000 columns). Now the check uses a `Set`, and a CSV with more than 50 columns is rejected with 400 before that. The test sends 60,000 columns and expects a quick 400.
+  - **CSV header names were not trimmed** (`customer_id, customer_email`): every row failed with "Unknown field". Names are trimmed now.
+  - **The API listened on all interfaces** and has no authentication: it now binds to `127.0.0.1` (`HOST` overrides it). The test starts the server and checks that a non-loopback address of the machine refuses the connection.
+  - **`X-Powered-By: Express`** is disabled.
+  - **Docs:** the API reference now says that the XML root must be `<tickets>` and that `<!DOCTYPE` is rejected anywhere in the text; the limits and `HOST` are documented.
+- **Not fixed, with the reason:**
+  - **`overridden` stays `true` after a `PUT` that restores the classifier's values** (code review, confirmed). It is a documented limitation since step 6; the UI text is slightly misleading, but nothing is lost. Left for the owner to decide.
+  - **A `<!DOCTYPE` inside CDATA rejects the file** (confirmed): a conservative rule that is documented in the README and in the API reference.
+  - **CSV rows of only commas count as failed records**: a design choice; the failed count is visible in the summary.
+  - **The unsaved-changes warning does not cover browser Back** (plausible, not run in a browser): already listed as not done.
+  - **The error report is large for many unknown columns** (a 1 MB CSV gave a 26 MB response, confirmed): the column limit of 50 reduces it for CSV (at most about 50,000 errors); the same amplification for JSON and XML records with many unknown keys was not reproduced or limited.
+  - **Memory growth of the store and the classification log, no pagination, an empty `PORT` meaning port 0, import without an `Origin` check (CSRF; the response cannot be read), DNS rebinding, CSV formula text stored as is:** low impact for an in-memory local app without export; recorded, not changed.
+- **Checked and found safe by the security review:** XML DOCTYPE, entity expansion and deep nesting; `__proto__` and `constructor` keys in JSON, CSV and XML; ReDoS in the classifier; no `dangerouslySetInnerHTML` in the client; `npm audit --omit=dev` reports 0 vulnerabilities; no secrets, absolute paths or personal data in the committed files.
+- **Verification:** the three new checks fail on the old code and pass on the new (4 tests failed before the fix: health headers, host binding, the two CSV tests); `npm run typecheck`, `npm run lint` and `prettier --check` are clean; `npm test`: 8 suites, 56 tests; the client was not changed.

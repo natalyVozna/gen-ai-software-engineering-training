@@ -95,10 +95,10 @@ Last measured values for all backend files:
 
 | Metric | Value | Threshold |
 |---|---|---|
-| Statements | 98.34% | 85% |
-| Branches | 93.61% | 85% |
+| Statements | 98.37% | 85% |
+| Branches | 93.68% | 85% |
 | Functions | 100% | 85% |
-| Lines | 99.48% | 85% |
+| Lines | 99.49% | 85% |
 
 The lowest per-file branch coverage in that run was in `src/services/importParsers/json.ts` (75%) and `src/services/importParsers/csv.ts` (80%). Their uncovered branches are the ones to look at first when adding tests.
 

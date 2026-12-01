@@ -3,6 +3,7 @@ import { invalidFile } from './invalidFile';
 
 const METADATA_PREFIX = 'metadata_';
 const TAG_SEPARATOR = ';';
+const MAX_COLUMNS = 50;
 
 function parseRows(text: string): string[][] {
   try {
@@ -43,12 +44,17 @@ function toRecord(header: string[], row: string[]) {
 }
 
 export function parseCsv(text: string): unknown[] {
-  const [header = [], ...rows] = parseRows(text);
-  const duplicate = header.find(
-    (column, index) => header.indexOf(column) !== index,
-  );
-  if (duplicate !== undefined) {
-    throw invalidFile(`CSV has a duplicate column "${duplicate}"`);
+  const [rawHeader = [], ...rows] = parseRows(text);
+  if (rawHeader.length > MAX_COLUMNS) {
+    throw invalidFile(`CSV must not have more than ${MAX_COLUMNS} columns`);
+  }
+  const header = rawHeader.map((column) => column.trim());
+  const seen = new Set<string>();
+  for (const column of header) {
+    if (seen.has(column)) {
+      throw invalidFile(`CSV has a duplicate column "${column}"`);
+    }
+    seen.add(column);
   }
   return rows.map((row) => toRecord(header, row));
 }
