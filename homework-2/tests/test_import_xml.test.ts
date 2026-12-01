@@ -11,8 +11,21 @@ const ticket = (extra = '') => `<ticket>${required}${extra}</ticket>`;
 const xml = (...tickets: string[]) =>
   `<?xml version="1.0" encoding="UTF-8"?>\n<tickets>${tickets.join('')}</tickets>`;
 
+async function expectInvalidFile(content: string, message: RegExp) {
+  const app = createApp();
+  const res = await importFile(app, content, 'tickets.xml');
+
+  expect([content, res.status, res.body.error.code]).toEqual([
+    content,
+    400,
+    'INVALID_FILE',
+  ]);
+  expect(res.body.error.message).toMatch(message);
+  expect(await listTickets(app)).toEqual([]);
+}
+
 describe('XML import', () => {
-  it('imports tickets with tags and metadata and keeps values as text', async () => {
+  it('imports tickets with tags and metadata kept as text, a single <ticket>, a BOM, character references and CDATA', async () => {
     const app = createApp();
     const full = ticket(`
       <tags><tag>login</tag><tag>2024</tag></tags>
@@ -32,59 +45,84 @@ describe('XML import', () => {
       tags: ['login', '2024'],
       metadata: { source: 'email', browser: '1.0' },
     });
-  });
 
-  it('reads a single <ticket> and a single <tag> as arrays', async () => {
-    const app = createApp();
-
-    const res = await importFile(
-      app,
+    const single = createApp();
+    const singleRes = await importFile(
+      single,
       xml(ticket('<tags><tag>login</tag></tags>')),
       'tickets.xml',
     );
-
-    expect(res.body).toMatchObject({ total: 1, successful: 1, errors: [] });
-    expect((await listTickets(app))[0].tags).toEqual(['login']);
-  });
-
-  it.each([
-    ['self-closing elements', '<category/><assigned_to/><tags/><metadata/>'],
-    [
-      'elements with an empty body',
-      '<category></category><assigned_to></assigned_to><tags></tags><metadata></metadata>',
-    ],
-    [
-      'elements with only whitespace or empty children',
-      '<category>  </category><priority>\n</priority><tags><tag/><tag> </tag></tags><metadata><source/><browser></browser></metadata>',
-    ],
-  ])('treats %s as fields that are not sent', async (_name, extra) => {
-    const app = createApp();
-
-    const res = await importFile(app, xml(ticket(extra)), 'tickets.xml');
-
-    expect(res.body).toMatchObject({ successful: 1, errors: [] });
-    expect((await listTickets(app))[0]).toMatchObject({
-      category: 'other',
-      priority: 'medium',
-      assigned_to: null,
-      tags: [],
-      metadata: {},
+    expect(singleRes.body).toMatchObject({
+      total: 1,
+      successful: 1,
+      errors: [],
     });
+    expect((await listTickets(single))[0].tags).toEqual(['login']);
+
+    const bom = await importFile(
+      createApp(),
+      withBom(xml(ticket())),
+      'tickets.xml',
+    );
+    expect(bom.status).toBe(200);
+    expect(bom.body).toMatchObject({ total: 1, successful: 1, errors: [] });
+
+    const decoded = createApp();
+    await importFile(
+      decoded,
+      xml(
+        ticket().replace(
+          'Cannot log in',
+          'Caf&#233; &#x41; &amp; <![CDATA[<b>]]>',
+        ),
+      ),
+      'tickets.xml',
+    );
+    expect((await listTickets(decoded))[0].subject).toBe('Café A & <b>');
   });
 
-  it('drops empty tags and metadata fields next to filled ones', async () => {
+  it('treats empty elements as fields that are not sent and drops empty tags and metadata fields', async () => {
+    for (const [name, extra] of [
+      ['self-closing elements', '<category/><assigned_to/><tags/><metadata/>'],
+      [
+        'elements with an empty body',
+        '<category></category><assigned_to></assigned_to><tags></tags><metadata></metadata>',
+      ],
+      [
+        'elements with only whitespace or empty children',
+        '<category>  </category><priority>\n</priority><tags><tag/><tag> </tag></tags><metadata><source/><browser></browser></metadata>',
+      ],
+    ]) {
+      const app = createApp();
+
+      const res = await importFile(app, xml(ticket(extra)), 'tickets.xml');
+
+      expect([name, res.body.successful, res.body.errors]).toEqual([
+        name,
+        1,
+        [],
+      ]);
+      expect((await listTickets(app))[0]).toMatchObject({
+        category: 'other',
+        priority: 'medium',
+        assigned_to: null,
+        tags: [],
+        metadata: {},
+      });
+    }
+
     const app = createApp();
-    const extra =
+    const mixed =
       '<tags><tag/><tag>login</tag></tags><metadata><source>chat</source><browser/></metadata>';
 
-    await importFile(app, xml(ticket(extra)), 'tickets.xml');
+    await importFile(app, xml(ticket(mixed)), 'tickets.xml');
 
     const [created] = await listTickets(app);
     expect(created.tags).toEqual(['login']);
     expect(created.metadata).toEqual({ source: 'chat' });
   });
 
-  it('reports empty required elements and an empty <ticket>', async () => {
+  it('reports empty required elements, an empty <ticket> and tags that are not <tag> elements', async () => {
     const noSubject = ticket().replace(
       '<subject>Cannot log in</subject>',
       '<subject/>',
@@ -93,6 +131,11 @@ describe('XML import', () => {
     const res = await importFile(
       createApp(),
       xml(noSubject, '<ticket/>'),
+      'tickets.xml',
+    );
+    const tags = await importFile(
+      createApp(),
+      xml(ticket('<tags>login</tags>'), ticket('<tags><item>a</item></tags>')),
       'tickets.xml',
     );
 
@@ -109,78 +152,36 @@ describe('XML import', () => {
       '2:subject',
       '2:description',
     ]);
-  });
-
-  it('reports tags that are not <tag> elements', async () => {
-    const res = await importFile(
-      createApp(),
-      xml(ticket('<tags>login</tags>'), ticket('<tags><item>a</item></tags>')),
-      'tickets.xml',
-    );
-
-    expect(res.body).toMatchObject({ successful: 0, failed: 2 });
-    expect(res.body.errors).toMatchObject([
+    expect(tags.body).toMatchObject({ successful: 0, failed: 2 });
+    expect(tags.body.errors).toMatchObject([
       { row: 1, field: 'tags' },
       { row: 2, field: 'tags' },
     ]);
   });
 
-  it('imports a file with a UTF-8 BOM', async () => {
-    const res = await importFile(
-      createApp(),
-      withBom(xml(ticket())),
-      'tickets.xml',
-    );
+  it('returns 400 for malformed XML and creates nothing', async () => {
+    const notWellFormed = /not well-formed/;
 
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ total: 1, successful: 1, errors: [] });
+    await expectInvalidFile('<tickets><ticket></tickets>', notWellFormed);
+    await expectInvalidFile('<tickets><ticket>', notWellFormed);
+    await expectInvalidFile('<tickets/><tickets/>', notWellFormed);
+    await expectInvalidFile('not xml', notWellFormed);
   });
 
-  it('decodes character references and CDATA', async () => {
-    const app = createApp();
-    const content = xml(
-      ticket().replace(
-        'Cannot log in',
-        'Caf&#233; &#x41; &amp; <![CDATA[<b>]]>',
-      ),
-    );
+  it('returns 400 for a wrong structure, a reserved element name and a DOCTYPE with an external entity', async () => {
+    const wrongRoot = /<tickets> element/;
 
-    await importFile(app, content, 'tickets.xml');
-
-    expect((await listTickets(app))[0].subject).toBe('Café A & <b>');
-  });
-
-  it.each([
-    ['an unclosed element', '<tickets><ticket></tickets>', /not well-formed/],
-    ['a truncated file', '<tickets><ticket>', /not well-formed/],
-    ['two root elements', '<tickets/><tickets/>', /not well-formed/],
-    ['plain text', 'not xml', /not well-formed/],
-    ['another root element', '<users><ticket/></users>', /<tickets> element/],
-    ['other children', '<tickets><user/></tickets>', /<tickets> element/],
-    [
-      'text next to the tickets',
-      '<tickets>junk<ticket/></tickets>',
-      /<tickets> element/,
-    ],
-    ['an empty <tickets>', '<tickets></tickets>', /no tickets/],
-    [
-      'a reserved element name',
+    await expectInvalidFile('<users><ticket/></users>', wrongRoot);
+    await expectInvalidFile('<tickets><user/></tickets>', wrongRoot);
+    await expectInvalidFile('<tickets>junk<ticket/></tickets>', wrongRoot);
+    await expectInvalidFile('<tickets></tickets>', /no tickets/);
+    await expectInvalidFile(
       '<tickets><ticket><constructor>a</constructor></ticket></tickets>',
       /cannot be parsed/,
-    ],
-    [
-      'an external entity',
+    );
+    await expectInvalidFile(
       '<!DOCTYPE tickets [<!ENTITY secret SYSTEM "file:///etc/passwd">]><tickets><ticket><subject>&secret;</subject></ticket></tickets>',
       /DOCTYPE/,
-    ],
-  ])('returns 400 for %s', async (_name, content, text) => {
-    const app = createApp();
-
-    const res = await importFile(app, content, 'tickets.xml');
-
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('INVALID_FILE');
-    expect(res.body.error.message).toMatch(text);
-    expect(await listTickets(app)).toEqual([]);
+    );
   });
 });

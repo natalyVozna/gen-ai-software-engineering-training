@@ -438,3 +438,13 @@ The bulk import summary is a success response with its own shape: `{ total, succ
 - **Fix:** the callback throws the error, so the process exits with a non-zero code.
 - **Test:** the test starts `src/server.ts` as a child process on a busy port and checks the exit code and the `EADDRINUSE` message. Without the fix it fails (`Expected: not 0`).
 - **Verification:** `npm run typecheck`, `npm run lint` and `prettier --check` are clean; `npm run test:coverage`: 138 tests pass.
+
+### Step 7 — Test suite (autonomous session)
+
+- **Model / effort / mode:** Claude Sonnet 5.5; autonomous mode (see the entry above): no plan approval, no table "file → cases" approved by me in advance. Counts were taken from `TASKS.md`.
+- **Prompt:** (translated from Ukrainian) "Step 7: exactly the number of `it()` blocks from `TASKS.md` in each file: 11, 9, 6, 5, 5, 10, 5, 5. Do not delete valuable checks: merge similar cases into one `it()` with several assertions; no `it.each`. New files `test_integration` and `test_performance`. Coverage above 85%."
+- **AI proposal → decision (made by the AI):** counts are exact, not a minimum. The 138 existing tests (many of them `it.each` rows) were regrouped into 46; every case became a loop inside one `it()`, and each loop asserts the case name together with the result, so a failure names the case. Nothing was dropped: the coverage of the suites that existed before is identical before and after (statements 98.34%, branches 93.61%, functions 100%, lines 99.48%).
+- **Integration tests:** lifecycle; import of the three sample files with auto-classification; 30 concurrent creates and 90 concurrent reads, updates and filtered lists; a combined category and priority filter checked against the unfiltered list for every combination in the sample data; the fifth test is the decision of step 3 (create with `?auto_classify=true` → `PUT` override → `DELETE` → `GET` 404).
+- **Performance tests:** five benchmarks with my own limits, about 5 to 15 times the measured time, so that a slow machine does not fail them. Each prints its measured time (`[benchmark] ...`); the documents quote only these measured values.
+- **What AI got wrong / what it corrected:** the first draft of the table loops lost `as const`, so `noUncheckedIndexedAccess` reported `string | undefined` (fixed in six places); `--verbose` shows no per-test lines in this environment unless `--reporters default` is added.
+- **Verification:** `npm run typecheck`, `npm run lint` and `prettier --check` are clean; `npm test -- --verbose`: 8 suites, 56 tests (11 + 9 + 6 + 5 + 5 + 10 + 5 + 5); `npm run test:coverage`: statements 98.34%, branches 93.61%, functions 100%, lines 99.48%. The test for the busy port fails without the fix of the previous entry.

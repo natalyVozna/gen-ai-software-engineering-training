@@ -16,13 +16,16 @@ function invalidFields(overrides: object) {
 }
 
 describe('Ticket model validation', () => {
-  it('applies defaults on create', () => {
+  it('applies defaults on create and adds none to a partial update', () => {
     expect(createTicketSchema.parse(ticketPayload)).toEqual({
       ...ticketPayload,
       status: 'new',
       assigned_to: null,
       tags: [],
       metadata: {},
+    });
+    expect(updateTicketSchema.parse({ subject: 'New subject' })).toEqual({
+      subject: 'New subject',
     });
   });
 
@@ -44,14 +47,16 @@ describe('Ticket model validation', () => {
     ]);
   });
 
-  it.each([
-    ['subject', 1, 200],
-    ['description', 10, 2000],
-  ])('limits %s to %i-%i characters', (field, min, max) => {
-    expect(invalidFields({ [field]: 'x'.repeat(min) })).toEqual([]);
-    expect(invalidFields({ [field]: 'x'.repeat(max) })).toEqual([]);
-    expect(invalidFields({ [field]: 'x'.repeat(min - 1) })).toEqual([field]);
-    expect(invalidFields({ [field]: 'x'.repeat(max + 1) })).toEqual([field]);
+  it('limits subject to 1-200 and description to 10-2000 characters', () => {
+    for (const [field, min, max] of [
+      ['subject', 1, 200],
+      ['description', 10, 2000],
+    ] as const) {
+      expect(invalidFields({ [field]: 'x'.repeat(min) })).toEqual([]);
+      expect(invalidFields({ [field]: 'x'.repeat(max) })).toEqual([]);
+      expect(invalidFields({ [field]: 'x'.repeat(min - 1) })).toEqual([field]);
+      expect(invalidFields({ [field]: 'x'.repeat(max + 1) })).toEqual([field]);
+    }
   });
 
   it('rejects a subject that contains only spaces', () => {
@@ -73,12 +78,6 @@ describe('Ticket model validation', () => {
       'metadata.source',
       'metadata.device_type',
     ]);
-  });
-
-  it('adds no defaults to a partial update', () => {
-    expect(updateTicketSchema.parse({ subject: 'New subject' })).toEqual({
-      subject: 'New subject',
-    });
   });
 });
 
@@ -105,8 +104,10 @@ describe('resolved_at', () => {
     jest.useRealTimers();
   });
 
-  it.each(['resolved', 'closed'])('is set on create as %s', (status) => {
-    expect(createTicket(status).resolved_at).toBe(firstResolution);
+  it('is set on create as resolved or closed', () => {
+    for (const status of ['resolved', 'closed']) {
+      expect(createTicket(status).resolved_at).toBe(firstResolution);
+    }
   });
 
   it('is kept when a resolved ticket is closed or edited', () => {

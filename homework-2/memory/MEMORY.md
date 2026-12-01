@@ -4,3 +4,4 @@
 - [HW2 import](hw2-import.md) — CSV/JSON/XML formats, import responses, first problems and fixes
 - [HW2 classification](hw2-classification.md) — keyword rules, conflicts, confidence formula, override and log
 - [HW2 front-end](hw2-frontend.md) — ports, proxy (no CORS), client structure, pitfalls and how to verify
+- [HW2 testing](hw2-testing.md) — 8 files with exact it() counts, loops instead of it.each, benchmark helper, coverage

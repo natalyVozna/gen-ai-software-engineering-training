@@ -70,7 +70,7 @@ describe('CSV import', () => {
     });
   });
 
-  it('creates valid rows and reports every error of invalid rows', async () => {
+  it('creates valid rows, reports every error of invalid rows and an unknown column', async () => {
     const app = createApp();
     const invalidRow = '004,not-an-email,,Subject,short,,,fax,,,';
 
@@ -90,45 +90,46 @@ describe('CSV import', () => {
       [1, 'metadata.source'],
     ]);
     expect(await listTickets(app)).toHaveLength(1);
-  });
 
-  it('reports an unknown column in the row that fills it', async () => {
-    const content = `${header},colour\n${validRow},red\n`;
+    const unknownColumn = await importFile(
+      createApp(),
+      `${header},colour\n${validRow},red\n`,
+      'tickets.csv',
+    );
 
-    const res = await importFile(createApp(), content, 'tickets.csv');
-
-    expect(res.body.errors).toEqual([
+    expect(unknownColumn.body.errors).toEqual([
       { row: 1, field: 'colour', message: 'Unknown field' },
     ]);
   });
 
-  it.each([
-    ['an unclosed quote', csv(validRow, '"005,broken'), /CSV is not valid/],
-    ['a missing column', csv(validRow, '005,a@example.com'), /Record Length/],
-    ['an extra column', csv(`${validRow},extra`), /Record Length/],
-    ['a duplicate column', 'subject,subject\na,b\n', /duplicate column/],
-    ['a header without rows', csv(), /no tickets/],
-    ['an empty file', '', /File is empty/],
-  ])('returns 400 for %s and creates nothing', async (_name, content, text) => {
+  async function expectInvalidFile(
+    content: string | Buffer,
+    message: RegExp | string,
+  ) {
     const app = createApp();
-
     const res = await importFile(app, content, 'tickets.csv');
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_FILE');
-    expect(res.body.error.message).toMatch(text);
+    expect(res.body.error.message).toMatch(message);
     expect(await listTickets(app)).toEqual([]);
+  }
+
+  it('returns 400 for a broken structure and creates nothing', async () => {
+    await expectInvalidFile(csv(validRow, '"005,broken'), /CSV is not valid/);
+    await expectInvalidFile(
+      csv(validRow, '005,a@example.com'),
+      /Record Length/,
+    );
+    await expectInvalidFile(csv(`${validRow},extra`), /Record Length/);
+    await expectInvalidFile('subject,subject\na,b\n', /duplicate column/);
   });
 
-  it('returns 400 for a file that is not UTF-8', async () => {
+  it('returns 400 for an empty file, a header without rows and text that is not UTF-8', async () => {
     const latin1 = Buffer.from(csv(validRow.replace('Jane', 'Zoë')), 'latin1');
 
-    const res = await importFile(createApp(), latin1, 'tickets.csv');
-
-    expect(res.status).toBe(400);
-    expect(res.body.error).toMatchObject({
-      code: 'INVALID_FILE',
-      message: 'File is not valid UTF-8 text',
-    });
+    await expectInvalidFile(csv(), /no tickets/);
+    await expectInvalidFile('', /File is empty/);
+    await expectInvalidFile(latin1, 'File is not valid UTF-8 text');
   });
 });
