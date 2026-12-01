@@ -44,7 +44,7 @@ cd client && npm ls --depth=0
 
 ### Environment variables
 
-This project needs **no `.env` file** and no secrets. The only environment variable is:
+This project needs **no `.env` file** and no secrets. The environment variables are:
 
 | Variable | Used by | Default | Purpose |
 |---|---|---|---|

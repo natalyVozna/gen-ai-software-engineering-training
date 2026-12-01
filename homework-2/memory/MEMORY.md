@@ -6,3 +6,4 @@
 - [HW2 front-end](hw2-frontend.md) — ports, proxy (no CORS), client structure, pitfalls and how to verify
 - [HW2 testing](hw2-testing.md) — 8 files with exact it() counts, loops instead of it.each, benchmark helper, coverage
 - [HW2 docs](hw2-docs.md) — five documents, model per document, rules, demo script
+- [HW2 submission state](hw2-submission-state.md) — what is committed, what is missing, what the owner must do

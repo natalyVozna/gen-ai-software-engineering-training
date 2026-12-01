@@ -283,13 +283,13 @@ All five were written in one autonomous session by subagents; then the main sess
 ### Application
 
 ![The ticket list and a ticket](docs/screenshots/ui.png)
-*The web front-end: list, filters and ticket details.*
+*The web front-end with 100 imported sample tickets: list, filters, and a ticket with its classification, keywords and customer.*
 
 ![The front-end at phone width](docs/screenshots/ui_mobile.png)
-*The same front-end at phone width.*
+*The front-end at phone width: the filters and the ticket list.*
 
 ![Import errors in the UI](docs/screenshots/ui_import_errors.png)
-*Bulk import with failed records and their errors.*
+*Import of `invalid_fields.csv`: 7 records, 1 imported, 6 failed, with the problem of each record.*
 
 ### Memory
 
@@ -303,16 +303,16 @@ All five were written in one autonomous session by subagents; then the main sess
 *The `/memory` dialog: auto-memory is on and lists `MEMORY.md` and `hw2-stack-rationale.md`.*
 
 ![Memory entries](docs/screenshots/memory_entries.png)
-*The entries in `homework-2/memory/`.*
+*The file tree of `homework-2/memory/` with the `MEMORY.md` index and six entries (a seventh, `hw2-testing.md`, and an eighth, `hw2-docs.md`, were added later).*
 
 ![Memory entries in the viewer](docs/screenshots/memory_entries_viewer.png)
-*The entries in the memory viewer.*
+*The claude-mem viewer, "Memory timeline": prompts, discoveries and summaries recorded for this repository (228 memories loaded).*
 
 ![Recall from memory](docs/screenshots/memory_recall.png)
-*A new session recalls project facts.*
+*A new session answers "what did we do in step 2" from claude-mem only, with entry numbers and times, without reading project files.*
 
 ![Recall from built-in memory](docs/screenshots/memory_recall_builtin.png)
-*A recalled fact that comes from the auto memory files.*
+*A new session answers "why this stack" from the auto memory file `hw2-stack-rationale.md`, without reading other project files.*
 
 ![Recall with sources](docs/screenshots/memory_recall_sources.png)
 *A new session answers about the stack, endpoints and import history with a source (auto memory or claude-mem) for each fact.*
@@ -526,3 +526,14 @@ All five were written in one autonomous session by subagents; then the main sess
   - **Memory growth of the store and the classification log, no pagination, an empty `PORT` meaning port 0, import without an `Origin` check (CSRF; the response cannot be read), DNS rebinding, CSV formula text stored as is:** low impact for an in-memory local app without export; recorded, not changed.
 - **Checked and found safe by the security review:** XML DOCTYPE, entity expansion and deep nesting; `__proto__` and `constructor` keys in JSON, CSV and XML; ReDoS in the classifier; no `dangerouslySetInnerHTML` in the client; `npm audit --omit=dev` reports 0 vulnerabilities; no secrets, absolute paths or personal data in the committed files.
 - **Verification:** the three new checks fail on the old code and pass on the new (4 tests failed before the fix: health headers, host binding, the two CSV tests); `npm run typecheck`, `npm run lint` and `prettier --check` are clean; `npm test`: 8 suites, 56 tests; the client was not changed.
+
+### Step 11 — Final check (autonomous session)
+
+- **Model / effort / mode:** Claude Sonnet 5.5, autonomous mode; no push and no pull request.
+- **Prompt:** (translated from Ukrainian) "Clean run strictly by HOWTORUN.md (`npm ci` in both packages, lint, typecheck, test, coverage, build, start the API and the UI); scan `homework-2/` for secrets, personal data, absolute paths and junk files; run `/homework-pr-check 2`."
+- **What was done:**
+  - `npm ci` in `homework-2/` and `homework-2/client/`, then `lint`, `typecheck`, `test`, `test:coverage`, `build` and `prettier --check` in both packages: all exit 0; 8 suites, 56 tests; coverage statements 98.37%, branches 93.68%, functions 100%, lines 99.49%.
+  - The API (`npm run dev`, port 3000 was free) and the UI (`npm run dev` in `client/`, port 5173) started; `/health` returned 200; the Vite proxy returned the ticket list and imported `sample_tickets.json` (20 of 20); `./demo/demo.sh` ran to the end. The servers were stopped afterwards.
+  - Scan of the tracked files: no `.env`, keys, `node_modules`, `coverage/`, `dist/` or `.DS_Store`; no absolute paths, names or e-mail addresses other than `@example.com`; `docs/PLAN.md` is not tracked. The 14 screenshots were opened and contain no personal data; the captions were corrected to what the images show.
+- **What AI got wrong / what I corrected:** the HOWTORUN text said that `PORT` is the only variable after `HOST` had been added; a first version of the new server test hung, because the blocking socket listened on all interfaces and no longer conflicted with the loopback bind (the test blocks `127.0.0.1` now); stray processes of the review subagents (`tsx watch`, idle) were found and stopped.
+- **Not done:** `/homework-pr-check 2` cannot be started by the AI (the skill is reserved for the user), so it was not run; run it before the pull request. Safari desktop and iOS were not checked.
