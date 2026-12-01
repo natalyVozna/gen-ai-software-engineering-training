@@ -429,3 +429,12 @@ The bulk import summary is a success response with its own shape: `{ total, succ
   - Backend after moving the limits into the shared model: `typecheck`, `lint`, `build` and `prettier --check` are clean; `npm run test:coverage`: 137 tests pass, statements 98.34%, branches 93.61%, functions 100%, lines 99.48%.
   - Headless Google Chrome 158, driven by a temporary script over the DevTools Protocol (not committed), with the sample files: 64 checks of the six UI requirements, 38 checks of layout at 375 px (also 320 and 900 px), keyboard use and server field errors, 11 checks with the API stopped or slow, 2 checks of the production build and 4 of the unsaved-changes warning. All passed on the final run.
   - **Not checked:** Safari on desktop and iOS, a real touch device and a screen reader.
+
+### Autonomous session (2026-12-01) — Fix: API port busy
+
+- **Model / effort / mode:** Claude Sonnet 5.5; autonomous mode: I gave one prompt for steps 7 to 11 and did not approve the edits or the decisions one by one. Every step below is a separate local commit; nothing was pushed.
+- **Prompt:** (translated from Ukrainian) "Work autonomously: bring HW2 to a finished state. Fix the listen error in server.ts, write the test suite with the exact counts from TASKS.md, write the documentation with different models, run two independent reviews, do the final check. No push and no PR."
+- **What AI found:** Express 5 passes the `listen` error (for example `EADDRINUSE`) to the callback, and `src/server.ts` printed "listening" anyway.
+- **Fix:** the callback throws the error, so the process exits with a non-zero code.
+- **Test:** the test starts `src/server.ts` as a child process on a busy port and checks the exit code and the `EADDRINUSE` message. Without the fix it fails (`Expected: not 0`).
+- **Verification:** `npm run typecheck`, `npm run lint` and `prettier --check` are clean; `npm run test:coverage`: 138 tests pass.

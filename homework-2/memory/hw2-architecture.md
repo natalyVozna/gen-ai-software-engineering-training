@@ -27,3 +27,5 @@ HW2 backend is an npm package in `homework-2/`.
 **Why:** these were fixed in step 3 so that later steps (CRUD, import, classification, tests) share one structure and one error shape.
 
 **How to apply:** add new code into these layers, and throw `HttpError` instead of writing ad-hoc error JSON. TypeScript stays on 6.0 because ts-jest and typescript-eslint do not support 7. Related: [[hw2-stack-rationale]].
+
+**Port already in use:** Express 5 passes the `listen` error to the callback. `src/server.ts` throws it, so the process exits with a non-zero code and never prints "listening". `tests/test_ticket_api.test.ts` covers this with a child process on a busy port.

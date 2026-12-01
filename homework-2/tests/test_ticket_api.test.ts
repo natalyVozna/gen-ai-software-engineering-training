@@ -1,3 +1,6 @@
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import type { AddressInfo } from 'node:net';
 import express from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app';
@@ -109,6 +112,31 @@ describe('Ticket API', () => {
     expect(res.text).not.toContain('stack');
     expect(consoleError).toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+
+  it('exits with an error instead of reporting success when the port is busy', async () => {
+    const blocker = createServer();
+    await new Promise<void>((resolve) => blocker.listen(0, resolve));
+    const { port } = blocker.address() as AddressInfo;
+
+    const child = spawn(
+      process.execPath,
+      ['--import', 'tsx', 'src/server.ts'],
+      {
+        env: { ...process.env, PORT: String(port) },
+      },
+    );
+    let output = '';
+    child.stdout.on('data', (chunk) => (output += chunk));
+    child.stderr.on('data', (chunk) => (output += chunk));
+    const exitCode = await new Promise<number | null>((resolve) =>
+      child.on('close', resolve),
+    );
+    await new Promise((resolve) => blocker.close(resolve));
+
+    expect(exitCode).not.toBe(0);
+    expect(output).toContain('EADDRINUSE');
+    expect(output).not.toContain('listening');
   });
 });
 
