@@ -1,7 +1,7 @@
 # Homework 2: Intelligent Customer Support System
 
 > **Student Name**: Natalia Nesterchuk
-> **Date Submitted**: 2026-12-01
+> **Date Submitted**: 2026-12-03
 > **AI Tools Used**: Claude Code with Claude Sonnet 5.5, Claude Opus 5.5 and Claude Haiku 5.5; the claude-mem plugin; Claude Code auto memory; the skills `frontend-design`, `web-design-guidelines` and `claude-md-management`
 
 ---
