@@ -27,7 +27,6 @@ If `node -v` shows a version outside the supported range, install a matching rel
 Each package has its own `package-lock.json`, so install with `npm ci` in both folders:
 
 ```bash
-cd homework-2
 npm ci
 
 cd client
@@ -38,8 +37,9 @@ cd ..
 Verify the installation:
 
 ```bash
-cd homework-2 && npm ls --depth=0
+npm ls --depth=0
 cd client && npm ls --depth=0
+cd ..
 ```
 
 ### Environment variables
@@ -185,7 +185,7 @@ With the API running on port 3000 and the UI running on port 5173:
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `Error: listen EADDRINUSE: address already in use :::3000` and the API exits | Port 3000 is used by another process, such as a previous API run. The API does not start on a busy port. | Stop the other process, or find it with `lsof -nP -iTCP:3000 -sTCP:LISTEN`. To run the API on another port, use `PORT=3100 npm run dev`. The UI cannot use that API, because `client/vite.config.ts` proxies to port 3000. Use port 3000 for the UI. |
+| `Error: listen EADDRINUSE: address already in use 127.0.0.1:3000` and the API exits | Port 3000 is used by another process, such as a previous API run. The API does not start on a busy port. | Stop the other process, or find it with `lsof -nP -iTCP:3000 -sTCP:LISTEN`. To run the API on another port, use `PORT=3100 npm run dev`. The UI cannot use that API, because `client/vite.config.ts` proxies to port 3000. Use port 3000 for the UI. |
 | `node -v` shows a version outside `^20.19.0 \|\| ^22.13.0 \|\| >=24`, or `npm ci` reports an engine error | Node.js is too old or not in the supported range | Install a supported version (for example, `nvm install 24`), then run `npm ci` again in both folders. |
 | `npm ci` fails with a missing lock file | A `package-lock.json` is missing | Both `homework-2/` and `homework-2/client/` must contain `package-lock.json`. Restore it from the repository. Do not run `npm install` to replace it. |
 | The UI loads, but ticket requests fail, or Vite logs `http proxy error` with `ECONNREFUSED` | The API is not running on port 3000 | Start the API (Step 1). Then reload the page. |

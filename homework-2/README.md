@@ -227,7 +227,7 @@ homework-2/
 │   └── src/              # api.ts, route.ts, ticketForm.ts, components/
 ├── demo/demo.sh          # runnable demo against a running API
 ├── docs/                 # memory setup, screenshots/
-├── memory/               # Claude Code auto memory (MEMORY.md and 7 entries)
+├── memory/               # Claude Code auto memory (MEMORY.md and 9 entries)
 ├── ARCHITECTURE.md  API_REFERENCE.md  TESTING_GUIDE.md  HOWTORUN.md
 └── TASKS.md  CLAUDE.md
 ```
@@ -255,14 +255,14 @@ All five were written in one autonomous session by subagents; then the main sess
 **What was installed**
 
 - **claude-mem** (`claude-mem@thedotmack`), scope `local`: it works in this repository only.
-- **Claude Code auto memory**, pointed to `homework-2/memory/`: a `MEMORY.md` index and 7 entries (stack, architecture, ticket API, import, classification, front-end, testing).
+- **Claude Code auto memory**, pointed to `homework-2/memory/`: a `MEMORY.md` index and 9 entries (stack, architecture, ticket API, import, classification, front-end, testing, docs, submission state).
 
 **What is stored**
 
 - Auto memory keeps short, durable facts (decisions, constraints, pitfalls and how to verify), written in English and checked for secrets, personal data and machine-local paths.
 - claude-mem keeps prompts, tool calls, generated observations and session summaries in a local database; it is used to ask about the history of the work.
 
-**Evidence** is in the [Screenshots](#screenshots) section: the memory settings, the entries and their viewer, recall in new sessions with sources, and the claude-mem viewer.
+**Evidence:** recall in a new session is shown in the [Screenshots](#screenshots) section. Further files: [plugin active](docs/screenshots/memory_active.png), [memory entries](docs/screenshots/memory_entries.png), [entries in the claude-mem viewer](docs/screenshots/memory_entries_viewer.png), [recall with sources](docs/screenshots/memory_recall_sources.png).
 
 **How to reproduce:** [docs/memory-setup.md](docs/memory-setup.md) has the install commands, the isolation and telemetry checks and the results.
 
@@ -285,42 +285,17 @@ All five were written in one autonomous session by subagents; then the main sess
 ![The ticket list and a ticket](docs/screenshots/ui.png)
 *The web front-end with 100 imported sample tickets: list, filters, and a ticket with its classification, keywords and customer.*
 
-![The front-end at phone width](docs/screenshots/ui_mobile.png)
-*The front-end at phone width: the filters and the ticket list.*
-
-![Import errors in the UI](docs/screenshots/ui_import_errors.png)
-*Import of `invalid_fields.csv`: 7 records, 1 imported, 6 failed, with the problem of each record.*
-
 ### Memory
-
-![Built-in memory settings](docs/screenshots/memory_builtin.png)
-*The auto memory files in `homework-2/memory/`: the `MEMORY.md` index and the first entry, `hw2-stack-rationale.md`.*
-
-![Active memory](docs/screenshots/memory_active.png)
-*`claude plugin list`: `claude-mem@thedotmack` with `Scope: local`, status enabled.*
-
-![claude-mem enabled](docs/screenshots/memory_enabled.png)
-*The `/memory` dialog: auto-memory is on and lists `MEMORY.md` and `hw2-stack-rationale.md`.*
-
-![Memory entries](docs/screenshots/memory_entries.png)
-*The file tree of `homework-2/memory/` with the `MEMORY.md` index and six entries (a seventh, `hw2-testing.md`, and an eighth, `hw2-docs.md`, were added later).*
-
-![Memory entries in the viewer](docs/screenshots/memory_entries_viewer.png)
-*The claude-mem viewer, "Memory timeline": prompts, discoveries and summaries recorded for this repository (228 memories loaded).*
 
 ![Recall from memory](docs/screenshots/memory_recall.png)
 *A new session answers "what did we do in step 2" from claude-mem only, with entry numbers and times, without reading project files.*
 
-![Recall from built-in memory](docs/screenshots/memory_recall_builtin.png)
-*A new session answers "why this stack" from the auto memory file `hw2-stack-rationale.md`, without reading other project files.*
+### Tests
 
-![Recall with sources](docs/screenshots/memory_recall_sources.png)
-*A new session answers about the stack, endpoints and import history with a source (auto memory or claude-mem) for each fact.*
+![Test run with coverage](docs/screenshots/test_coverage.png)
+*`npm run test:coverage`: 8 suites and 56 tests pass; 98.37% statements, 93.68% branches.*
 
-![claude-mem viewer](docs/screenshots/claude_mem_viewer.png)
-*The claude-mem viewer with the memories recorded for this repository.*
-
-`test_coverage.png` and `app_running.png` are not in the folder yet. The real coverage output is in the [Tests](#tests) section above, and the running application is shown in the Application screenshots.
+Further file: [API and UI running next to the browser](docs/screenshots/app_running.png).
 
 ---
 
@@ -537,3 +512,4 @@ All five were written in one autonomous session by subagents; then the main sess
   - Scan of the tracked files: no `.env`, keys, `node_modules`, `coverage/`, `dist/` or `.DS_Store`; no absolute paths, names or e-mail addresses other than `@example.com`; `docs/PLAN.md` is not tracked. The 14 screenshots were opened and contain no personal data; the captions were corrected to what the images show.
 - **What AI got wrong / what I corrected:** the HOWTORUN text said that `PORT` is the only variable after `HOST` had been added; a first version of the new server test hung, because the blocking socket listened on all interfaces and no longer conflicted with the loopback bind (the test blocks `127.0.0.1` now); stray processes of the review subagents (`tsx watch`, idle) were found and stopped.
 - **Not done:** `/homework-pr-check 2` cannot be started by the AI (the skill is reserved for the user), so it was not run; run it before the pull request. Safari desktop and iOS were not checked.
+- **Follow-up:** I ran `/homework-pr-check 2` myself (verdict: NOT READY: missing coverage screenshot, uncommitted README, wrong memory entry count, two HOWTORUN mistakes). I took `test_coverage.png` and `app_running.png`; the AI cropped and masked the copies in the repository to remove the computer name and unrelated windows, and fixed the documentation findings.
