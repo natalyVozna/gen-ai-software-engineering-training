@@ -1,0 +1,9 @@
+- [HW2 stack](hw2-stack-rationale.md) — TypeScript, Express, React/Vite and the reasons for the choice
+- [HW2 architecture](hw2-architecture.md) — folder layers, error response format, run commands
+- [HW2 ticket API](hw2-ticket-api.md) — model constraints, endpoint map, update and validation rules
+- [HW2 import](hw2-import.md) — CSV/JSON/XML formats, import responses, first problems and fixes
+- [HW2 classification](hw2-classification.md) — keyword rules, conflicts, confidence formula, override and log
+- [HW2 front-end](hw2-frontend.md) — ports, proxy (no CORS), client structure, pitfalls and how to verify
+- [HW2 testing](hw2-testing.md) — 8 files with exact it() counts, loops instead of it.each, benchmark helper, coverage
+- [HW2 docs](hw2-docs.md) — five documents, model per document, rules, demo script
+- [HW2 submission state](hw2-submission-state.md) — what is committed, what is missing, what the owner must do

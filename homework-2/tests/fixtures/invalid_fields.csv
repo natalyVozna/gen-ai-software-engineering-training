@@ -1,0 +1,8 @@
+customer_id,customer_email,customer_name,subject,description,category,priority,status,tags,metadata_source,metadata_browser,metadata_device_type
+CUST-4101,clara.hughes@example.com,Clara Hughes,"Invoice question","Why was the March invoice higher than the February one?",billing_question,medium,new,invoice,email,Chrome,desktop
+CUST-4102,not-an-email,Dan Ortiz,"Wrong email address","This row has an email value that is not an address at all.",technical_issue,medium,new,bug,web_form,Chrome,desktop
+CUST-4103,eli.foster@example.com,Eli Foster,"Unknown category","This row uses a category that the system does not define.",refund_request,medium,new,refund,web_form,Chrome,desktop
+CUST-4104,gina.ford@example.com,Gina Ford,"Short description","Help me",technical_issue,medium,new,bug,web_form,Chrome,desktop
+CUST-4105,hugo.reyes@example.com,,"Missing customer name","This row has no customer name, which is a required field.",other,low,new,question,web_form,Chrome,desktop
+CUST-4106,iris.bauer@example.com,Iris Bauer,"Feature request for exports","Please add an option to export tickets to PDF for printing.",feature_request,low,new,export,fax,Chrome,desktop
+CUST-4107,jack.morris@example.com,Jack Morris,"Critical ticket","This row has a priority that is not in the allowed list.",technical_issue,critical,new,crash,web_form,Chrome,desktop

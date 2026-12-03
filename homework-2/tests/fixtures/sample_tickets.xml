@@ -1,0 +1,557 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tickets>
+  <ticket>
+    <customer_id>CUST-3001</customer_id>
+    <customer_email>anna.schmidt@example.com</customer_email>
+    <customer_name>Anna Schmidt</customer_name>
+    <subject>Cannot reset password on mobile</subject>
+    <description>The reset form on my phone accepts the new password but the login still fails.</description>
+    <category>account_access</category>
+    <priority>high</priority>
+    <status>new</status>
+    <tags>
+      <tag>password</tag>
+      <tag>mobile</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Safari</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3002</customer_id>
+    <customer_email>james.okafor@example.com</customer_email>
+    <customer_name>James Okafor</customer_name>
+    <subject>Refund for returned license</subject>
+    <description>We returned two unused licenses last week and expect a refund for the unused months.</description>
+    <category>billing_question</category>
+    <priority>medium</priority>
+    <status>in_progress</status>
+    <tags>
+      <tag>refund</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Outlook Web</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3003</customer_id>
+    <customer_email>lin.zhou@example.com</customer_email>
+    <customer_name>Lin Zhou</customer_name>
+    <subject>Critical bug: tickets disappear after sync</subject>
+    <description>After the nightly sync, about forty tickets vanish from the list and cannot be found by search.</description>
+    <category>bug_report</category>
+    <priority>urgent</priority>
+    <status>new</status>
+    <tags>
+      <tag>sync</tag>
+      <tag>data</tag>
+    </tags>
+    <metadata>
+      <source>api</source>
+      <browser>Python client</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3004</customer_id>
+    <customer_email>greta.holm@example.com</customer_email>
+    <customer_name>Greta Holm</customer_name>
+    <subject>Suggestion: reply templates for common answers</subject>
+    <description>Saved reply templates would speed up answers to the most common password questions.</description>
+    <category>feature_request</category>
+    <priority>low</priority>
+    <status>new</status>
+    <tags>
+      <tag>templates</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3005</customer_id>
+    <customer_email>rahul.mehta@example.com</customer_email>
+    <customer_name>Rahul Mehta</customer_name>
+    <subject>Login alert from a new country</subject>
+    <description>I got a sign-in notification from a country I have never visited. Please check whether my account is secure.</description>
+    <category>account_access</category>
+    <priority>urgent</priority>
+    <status>in_progress</status>
+    <tags>
+      <tag>security</tag>
+      <tag>login</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3006</customer_id>
+    <customer_email>mina.kim@example.com</customer_email>
+    <customer_name>Mina Kim</customer_name>
+    <subject>Invoice shows the old company name</subject>
+    <description>The invoices still use our former company name. Please update the legal name on the account.</description>
+    <category>billing_question</category>
+    <priority>medium</priority>
+    <status>waiting_customer</status>
+    <tags>
+      <tag>invoice</tag>
+      <tag>account</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Gmail</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3007</customer_id>
+    <customer_email>felipe.santos@example.com</customer_email>
+    <customer_name>Felipe Santos</customer_name>
+    <subject>Save fails on long descriptions</subject>
+    <description>Saving a description longer than about one page returns an error and the edit is discarded.</description>
+    <category>technical_issue</category>
+    <priority>high</priority>
+    <status>in_progress</status>
+    <tags>
+      <tag>bug</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Firefox</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3008</customer_id>
+    <customer_email>sara.lindholm@example.com</customer_email>
+    <customer_name>Sara Lindholm</customer_name>
+    <subject>Would like Slack notifications</subject>
+    <description>Notifications for newly assigned tickets in Slack would help our on-call agents react faster.</description>
+    <category>feature_request</category>
+    <priority>medium</priority>
+    <status>new</status>
+    <tags>
+      <tag>notifications</tag>
+      <tag>integration</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3009</customer_id>
+    <customer_email>takumi.ito@example.com</customer_email>
+    <customer_name>Takumi Ito</customer_name>
+    <subject>How are priorities assigned?</subject>
+    <description>Is the priority set automatically, and can agents change it manually after the ticket is created?</description>
+    <category>other</category>
+    <priority>low</priority>
+    <status>resolved</status>
+    <tags>
+      <tag>question</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Safari</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3010</customer_id>
+    <customer_email>ola.johansson@example.com</customer_email>
+    <customer_name>Ola Johansson</customer_name>
+    <subject>Two-factor app code rejected</subject>
+    <description>The six digit code from my authenticator app is rejected, even though the time on my phone is correct.</description>
+    <category>account_access</category>
+    <priority>high</priority>
+    <status>new</status>
+    <tags>
+      <tag>2fa</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3011</customer_id>
+    <customer_email>helena.costa@example.com</customer_email>
+    <customer_name>Helena Costa</customer_name>
+    <subject>Chart colors are hard to tell apart</subject>
+    <description>The three series in the weekly report chart are nearly the same shade of blue.</description>
+    <category>bug_report</category>
+    <priority>low</priority>
+    <status>new</status>
+    <tags>
+      <tag>reports</tag>
+      <tag>accessibility</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Edge</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3012</customer_id>
+    <customer_email>patrick.oneil@example.com</customer_email>
+    <customer_name>Patrick ONeil</customer_name>
+    <subject>Payment method cannot be updated</subject>
+    <description>The card update form shows a generic error after I enter a new expiry date.</description>
+    <category>billing_question</category>
+    <priority>high</priority>
+    <status>in_progress</status>
+    <tags>
+      <tag>payment</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3013</customer_id>
+    <customer_email>nora.jensen@example.com</customer_email>
+    <customer_name>Nora Jensen</customer_name>
+    <subject>Asap: restore access for contractor</subject>
+    <description>Our contractor lost access to the shared queue this morning and needs it asap for a handover.</description>
+    <category>account_access</category>
+    <priority>high</priority>
+    <status>new</status>
+    <tags>
+      <tag>permissions</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3014</customer_id>
+    <customer_email>andre.silva@example.com</customer_email>
+    <customer_name>Andre Silva</customer_name>
+    <subject>Search ignores accented characters</subject>
+    <description>Searching for Jose does not find tickets from customers named Jose with an accent mark.</description>
+    <category>bug_report</category>
+    <priority>medium</priority>
+    <status>new</status>
+    <tags>
+      <tag>search</tag>
+      <tag>encoding</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Firefox</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3015</customer_id>
+    <customer_email>yasmin.rahimi@example.com</customer_email>
+    <customer_name>Yasmin Rahimi</customer_name>
+    <subject>Requesting a custom report layout</subject>
+    <description>We would like a monthly report grouped by product line instead of by team. Is this possible?</description>
+    <category>feature_request</category>
+    <priority>medium</priority>
+    <status>waiting_customer</status>
+    <tags>
+      <tag>reports</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Outlook Web</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3016</customer_id>
+    <customer_email>emil.bergstrom@example.com</customer_email>
+    <customer_name>Emil Bergstrom</customer_name>
+    <subject>Page crashes after pressing back</subject>
+    <description>Steps to reproduce: open a ticket, press the browser back button twice. The page crashes with an error.</description>
+    <category>technical_issue</category>
+    <priority>medium</priority>
+    <status>new</status>
+    <tags>
+      <tag>crash</tag>
+      <tag>navigation</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3017</customer_id>
+    <customer_email>ingrid.nilsen@example.com</customer_email>
+    <customer_name>Ingrid Nilsen</customer_name>
+    <subject>Credit note not received</subject>
+    <description>We were promised a credit note for the duplicate order in September, but it never arrived.</description>
+    <category>billing_question</category>
+    <priority>medium</priority>
+    <status>resolved</status>
+    <tags>
+      <tag>credit</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3018</customer_id>
+    <customer_email>wei.zhang@example.com</customer_email>
+    <customer_name>Wei Zhang</customer_name>
+    <subject>Cannot open the knowledge base link</subject>
+    <description>The knowledge base link in the welcome email opens a page that says access denied.</description>
+    <category>account_access</category>
+    <priority>medium</priority>
+    <status>new</status>
+    <tags>
+      <tag>docs</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Edge</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3019</customer_id>
+    <customer_email>ada.lovelace@example.com</customer_email>
+    <customer_name>Ada Lovelace</customer_name>
+    <subject>Tag filter does not combine with status</subject>
+    <description>Filtering by a tag and a status together shows tickets that have only the status.</description>
+    <category>technical_issue</category>
+    <priority>medium</priority>
+    <status>in_progress</status>
+    <tags>
+      <tag>filter</tag>
+      <tag>bug</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3020</customer_id>
+    <customer_email>tomas.novotny@example.com</customer_email>
+    <customer_name>Tomas Novotny</customer_name>
+    <subject>Minor: wrong icon for closed tickets</subject>
+    <description>Closed tickets use the same icon as resolved tickets. Minor, but it is confusing.</description>
+    <category>bug_report</category>
+    <priority>low</priority>
+    <status>closed</status>
+    <tags>
+      <tag>ui</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Firefox</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3021</customer_id>
+    <customer_email>zainab.ali@example.com</customer_email>
+    <customer_name>Zainab Ali</customer_name>
+    <subject>Feature request: merge duplicate tickets</subject>
+    <description>An option to merge two tickets from the same customer would keep the history in one place.</description>
+    <category>feature_request</category>
+    <priority>low</priority>
+    <status>new</status>
+    <tags>
+      <tag>merge</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Safari</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3022</customer_id>
+    <customer_email>matteo.greco@example.com</customer_email>
+    <customer_name>Matteo Greco</customer_name>
+    <subject>Stuck in waiting status</subject>
+    <description>The ticket has been in waiting customer status for a month, even though I replied last week.</description>
+    <category>other</category>
+    <priority>medium</priority>
+    <status>waiting_customer</status>
+    <tags>
+      <tag>status</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Gmail</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3023</customer_id>
+    <customer_email>hanna.wozniak@example.com</customer_email>
+    <customer_name>Hanna Wozniak</customer_name>
+    <subject>Cannot change ticket priority</subject>
+    <description>The priority dropdown is greyed out on tickets I created, although I am the assigned agent.</description>
+    <category>technical_issue</category>
+    <priority>high</priority>
+    <status>in_progress</status>
+    <tags>
+      <tag>priority</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3024</customer_id>
+    <customer_email>diana.popescu@example.com</customer_email>
+    <customer_name>Diana Popescu</customer_name>
+    <subject>Invoice language is wrong</subject>
+    <description>Our invoices are generated in English, but our finance team needs them in German.</description>
+    <category>billing_question</category>
+    <priority>low</priority>
+    <status>new</status>
+    <tags>
+      <tag>invoice</tag>
+      <tag>language</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Outlook Web</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3025</customer_id>
+    <customer_email>kofi.asante@example.com</customer_email>
+    <customer_name>Kofi Asante</customer_name>
+    <subject>Account deletion request</subject>
+    <description>Please delete my account and all personal data attached to it, as described in your privacy policy.</description>
+    <category>other</category>
+    <priority>high</priority>
+    <status>in_progress</status>
+    <tags>
+      <tag>privacy</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+    <assigned_to></assigned_to>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3026</customer_id>
+    <customer_email>lucia.romero@example.com</customer_email>
+    <customer_name>Lucia Romero</customer_name>
+    <subject>Notifications arrive twice</subject>
+    <description>Each reply from an agent sends two identical email notifications to the customer.</description>
+    <category>technical_issue</category>
+    <priority>medium</priority>
+    <status>new</status>
+    <tags>
+      <tag>email</tag>
+      <tag>duplicate</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3027</customer_id>
+    <customer_email>victor.lang@example.com</customer_email>
+    <customer_name>Victor Lang</customer_name>
+    <subject>Cosmetic: table header wraps on small screens</subject>
+    <description>The column headers in the ticket table wrap onto two lines on small laptop screens. Cosmetic only.</description>
+    <category>bug_report</category>
+    <priority>low</priority>
+    <status>new</status>
+    <tags>
+      <tag>ui</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Firefox</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3028</customer_id>
+    <customer_email>leila.haddad@example.com</customer_email>
+    <customer_name>Leila Haddad</customer_name>
+    <subject>Cannot attach screenshots from phone</subject>
+    <description>The attach button opens the camera roll, but the selected screenshot is never uploaded.</description>
+    <category>technical_issue</category>
+    <priority>medium</priority>
+    <status>waiting_customer</status>
+    <tags>
+      <tag>upload</tag>
+      <tag>mobile</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Chrome Mobile</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3029</customer_id>
+    <customer_email>bruno.almeida@example.com</customer_email>
+    <customer_name>Bruno Almeida</customer_name>
+    <subject>Request for a sandbox environment</subject>
+    <description>We would like a sandbox account to test our integration before we move it to production.</description>
+    <category>feature_request</category>
+    <priority>low</priority>
+    <status>new</status>
+    <tags>
+      <tag>sandbox</tag>
+      <tag>api</tag>
+    </tags>
+    <metadata>
+      <source>api</source>
+      <browser>cURL</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>CUST-3030</customer_id>
+    <customer_email>ruby.gordon@example.com</customer_email>
+    <customer_name>Ruby Gordon</customer_name>
+    <subject>Locked account after password change</subject>
+    <description>I changed my password on the mobile app and now the web app says my account is locked.</description>
+    <category>account_access</category>
+    <priority>high</priority>
+    <status>resolved</status>
+    <tags>
+      <tag>password</tag>
+      <tag>lockout</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Safari</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+</tickets>

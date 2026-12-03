@@ -1,0 +1,44 @@
+[
+  {
+    "customer_id": "CUST-4301",
+    "customer_email": "mona.lisa@example.com",
+    "customer_name": "Mona Lisa",
+    "subject": "Valid ticket in a mixed file",
+    "description": "This record is valid, so it should be created even though others fail.",
+    "category": "other",
+    "priority": "low",
+    "status": "new"
+  },
+  {
+    "customer_id": "CUST-4302",
+    "customer_email": "nico.laurent@example.com",
+    "customer_name": "Nico Laurent",
+    "subject": "Bad email in JSON",
+    "description": "The customer email below is missing the domain part.",
+    "customer_email_check": "unknown field",
+    "category": "technical_issue"
+  },
+  {
+    "customer_id": "CUST-4303",
+    "customer_email": "olga.sorokina@example.com",
+    "customer_name": "Olga Sorokina",
+    "subject": "Priority value is not allowed",
+    "description": "The priority below uses a value that the system does not accept.",
+    "priority": "critical"
+  },
+  {
+    "customer_id": "CUST-4304",
+    "customer_email": "pablo.ruiz@example.com",
+    "customer_name": "Pablo Ruiz",
+    "description": "This record has no subject, which is a required field.",
+    "category": "billing_question"
+  },
+  {
+    "customer_id": "CUST-4305",
+    "customer_email": "quinn.adams@example.com",
+    "customer_name": "Quinn Adams",
+    "subject": "Valid ticket with metadata",
+    "description": "This record is valid and sets the source to phone in the metadata object.",
+    "metadata": { "source": "phone", "device_type": "tablet" }
+  }
+]

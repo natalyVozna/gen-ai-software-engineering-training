@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tickets>
+  <ticket>
+    <customer_id>CUST-4401</customer_id>
+    <customer_email>rita.kaur@example.com</customer_email>
+    <customer_name>Rita Kaur</customer_name>
+    <subject>Tag element is not closed</subject>
+    <description>This ticket has a tags element that is never closed.</description>
+    <tags>
+      <tag>syntax</tag>
+  </ticket>
+</tickets>
