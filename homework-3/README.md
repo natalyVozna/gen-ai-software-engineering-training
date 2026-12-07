@@ -51,6 +51,12 @@ A specification package for a virtual card lifecycle service: create, freeze and
 4. Nothing checked that a frozen card stayed frozen at the processor; added the 60 s check (E23, E24, T-13).
 5. Reason codes had no closed list and raw URLs could be logged; added the list and route-template logging.
 
+**What I checked and decided myself.**
+
+- Viewed the diagrams in mermaid.live and had the tangled one simplified.
+- Asked for a more readable specification with an overview and diagrams.
+- Answered the clarification questions in the Spec Kit run: only the owner releases their freeze; freeze stays available during an audit log outage; drift from the processor is corrected.
+
 ## Screenshots
 
 - [Plan for the specification](docs/screenshots/ai_plan.png)

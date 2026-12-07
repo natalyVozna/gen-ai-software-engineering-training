@@ -34,7 +34,7 @@ flowchart LR
 
 ## 1. High-Level Objective
 
-Cardholders manage their own virtual cards in a self-service app. They can create, freeze, unfreeze, limit and inspect them. Every change takes effect at the card processor. Every change leaves an immutable audit record that ops and compliance staff can review.
+Cardholders create, freeze, unfreeze, limit and inspect their own virtual cards in a self-service app, with every change taking effect at the card processor and leaving an immutable audit record that ops and compliance staff can review.
 
 **Scope boundary:** this spec covers the card-management service for the cardholder app and its ops/compliance view.
 
