@@ -56,6 +56,7 @@ A specification package for a virtual card lifecycle service: create, freeze and
 - Viewed the diagrams in mermaid.live and had the tangled one simplified.
 - Asked for a more readable specification with an overview and diagrams.
 - Answered the clarification questions in the Spec Kit run: only the owner releases their freeze; freeze stays available during an audit log outage; drift from the processor is corrected.
+  The audit log outage decision applied only to the Spec Kit trial run and was not carried into the specification, because in this design the audit record is written to the same PostgreSQL database, in the same transaction as the change.
 
 ## Screenshots
 
