@@ -1,0 +1,15 @@
+{
+  "name": "hw4-tasks-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mini tasks REST API used by the 4-agent pipeline (HW4)",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test \"tests/*.test.js\"",
+    "pipeline": "bash run-pipeline.sh",
+    "pipeline:dry": "bash run-pipeline.sh --dry-run",
+    "reset": "bash scripts/reset.sh"
+  },
+  "engines": { "node": ">=22" }
+}
