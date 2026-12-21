@@ -49,7 +49,7 @@ for name in "${STAGES[@]}"; do
 
   # --tools takes bare names; --allowedTools keeps the path/command patterns
   bare="$(echo "$tools" | sed -E 's/\([^)]*\)//g; s/ //g' | tr ',' '\n' | awk '!seen[$0]++' | paste -sd, -)"
-  allowed="$(echo "$tools" | sed -E 's/, +/,/g')"
+  allowed="$(echo "$tools" | sed -E 's/, +/,/g; s/Write\(/Edit(/g')"
 
   cmd=(claude -p "Run your task now. Working directory: $(pwd). Reply with one short line when done."
     --model "$model"
