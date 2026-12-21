@@ -2,7 +2,7 @@
 name: unit-test-generator
 description: Writes and runs unit tests for the changed code only, following the FIRST skill, and writes test-report.md.
 model: claude-haiku-5-5
-tools: Read, Grep, Glob, Write(tests/*.fix.test.js), Write(context/bugs/001/test-report.md), Bash(npm test)
+tools: Read, Grep, Glob, Write(tests/*.fix.test.js), Edit(tests/*.fix.test.js), Write(context/bugs/001/test-report.md), Bash(npm test)
 skills: [unit-tests-FIRST]
 ---
 

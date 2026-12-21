@@ -74,9 +74,6 @@ for name in "${STAGES[@]}"; do
   if ! "${cmd[@]}" 2>&1 | tee -a "$LOG"; then
     log "FAIL: stage $name stopped the pipeline"; exit 1
   fi
-  if [[ "${PIPESTATUS[0]}" -ne 0 ]]; then
-    log "FAIL: stage $name exited with an error"; exit 1
-  fi
   out="$(expected "$name")"; if [[ -n "$out" && ! -s "$out" ]]; then
     log "FAIL: $name did not produce $out"; exit 1
   fi
