@@ -3,7 +3,7 @@
 const store = require('./store');
 
 function paginate(items, page, limit) {
-  const offset = page * limit;
+  const offset = (page - 1) * limit;
   return items.slice(offset, offset + limit);
 }
 
@@ -15,7 +15,7 @@ function list({ page = 1, limit = 2, status } = {}) {
 
 function isOverdue(task, today = new Date().toISOString().slice(0, 10)) {
   if (task.status === 'done' || !task.dueDate) return false;
-  return task.dueDate > today;
+  return task.dueDate < today;
 }
 
 function overdue(today) {
