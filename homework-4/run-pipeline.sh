@@ -11,6 +11,7 @@ DRY_RUN=0
 BUG=context/bugs/001
 BUDGET="${PIPELINE_BUDGET_USD:-2}"
 LOG=docs/pipeline-run.log
+(( DRY_RUN )) && LOG=/dev/null
 STAGES=(bug-researcher research-verifier bug-planner bug-fixer security-verifier unit-test-generator)
 
 expected() {
