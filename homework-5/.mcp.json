@@ -1,0 +1,42 @@
+{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_PAT}",
+        "X-MCP-Readonly": "true"
+      }
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2.6.0",
+        "."
+      ]
+    },
+    "notion": {
+      "type": "http",
+      "url": "https://mcp.notion.com/mcp"
+    },
+    "lorem-ipsum": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--with-requirements",
+        "custom-mcp-server/requirements.txt",
+        "python",
+        "custom-mcp-server/server.py"
+      ]
+    },
+    "seo-check": {
+      "command": "uv",
+      "args": [
+        "run",
+        "-q",
+        "seo-mcp-server/server.py"
+      ]
+    }
+  }
+}
